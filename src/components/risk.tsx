@@ -66,7 +66,7 @@ export function RiskCard({ risk, rank, flash }: { risk: Risk; rank: number; flas
         flash && 'animate-flash',
       )}
     >
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 items-baseline gap-3">
           <span className="num text-[13px] font-bold text-sky">{String(rank).padStart(2, '0')}</span>
           <div className="min-w-0">
@@ -80,14 +80,14 @@ export function RiskCard({ risk, rank, flash }: { risk: Risk; rank: number; flas
             <div className="mt-0.5 text-[13px] text-body">{risk.headline}</div>
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {risk.isEstimate && <Badge tone="outline">Estimate</Badge>}
           <Badge tone="outline">{risk.category}</Badge>
           <SeverityBadge severity={risk.severity} />
         </div>
       </div>
 
-      <div className="mt-3 grid grid-cols-3 gap-4 pl-7">
+      <div className="mt-3 grid grid-cols-3 gap-2 pl-7 sm:gap-4">
         <Metric label="Expected loss / year">
           <FigureValue figure={risk.eal} />
         </Metric>

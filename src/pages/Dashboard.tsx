@@ -114,7 +114,7 @@ export function Dashboard() {
       </section>
 
       <section className="mt-10 grid gap-8 xl:grid-cols-12">
-        <div className="xl:col-span-7">
+        <div className="min-w-0 xl:col-span-7">
           <SectionLabel className="mb-3">Top risks, ranked</SectionLabel>
           <div className="space-y-3">
             {a.risks.map((r, i) => (
@@ -131,7 +131,7 @@ export function Dashboard() {
           </div>
         </div>
 
-        <div className="space-y-6 xl:col-span-5">
+        <div className="min-w-0 space-y-6 xl:col-span-5">
           <Card className="p-5">
             <SectionLabel className="mb-4">Risk matrix</SectionLabel>
             <RiskMatrix risks={a.risks} />

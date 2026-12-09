@@ -10,10 +10,10 @@ import tailwindcss from '@tailwindcss/vite'
  */
 const REPO_NAME = 'Policeye'
 
-export default defineConfig(({ command }) => ({
-  // Local development runs at the root (http://localhost:5173/),
-  // the production build uses the GitHub Pages sub-path.
-  base: command === 'build' ? `/${REPO_NAME}/` : '/',
+export default defineConfig(({ command, isPreview }) => ({
+  // Local development runs at the root (http://localhost:5173/).
+  // The production build and "npm run preview" use the GitHub Pages sub-path (/Policeye/).
+  base: command === 'build' || isPreview ? `/${REPO_NAME}/` : '/',
   plugins: [react(), tailwindcss()],
   build: {
     rollupOptions: {

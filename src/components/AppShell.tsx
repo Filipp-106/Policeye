@@ -30,10 +30,10 @@ export function AppShell() {
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur print:hidden">
-        <div className="mx-auto flex h-16 max-w-[1320px] items-center gap-6 px-6 lg:px-8">
+        <div className="mx-auto flex h-16 max-w-[1320px] items-center gap-3 px-4 sm:gap-6 sm:px-6 lg:px-8">
           <Link to="/" className="flex shrink-0 items-center gap-2" aria-label="Policeye start page">
             <EyeLogo className="h-8 w-8" />
-            <Wordmark className="text-[22px]" />
+            <Wordmark className="hidden text-[22px] sm:inline" />
           </Link>
 
           <nav aria-label="Steps" className="flex min-w-0 flex-1 items-center justify-center overflow-x-auto">
@@ -42,19 +42,19 @@ export function AppShell() {
                 const active = step.match.some((m) => pathname.startsWith(m))
                 return (
                   <li key={step.number} className="flex items-center">
-                    {i > 0 && <ChevronRight aria-hidden className="mx-0.5 h-3.5 w-3.5 shrink-0 text-sky" />}
+                    {i > 0 && <ChevronRight aria-hidden className="mx-0.5 hidden h-3.5 w-3.5 shrink-0 text-sky sm:block" />}
                     <Link
                       to={step.to}
                       aria-current={active ? 'step' : undefined}
                       className={cx(
-                        'flex items-baseline gap-1.5 rounded-[2px] px-2.5 py-1.5 text-[14px] whitespace-nowrap transition-colors',
+                        'flex items-baseline gap-1.5 rounded-[2px] px-2 py-1.5 text-[14px] whitespace-nowrap transition-colors sm:px-2.5',
                         active ? 'bg-card font-semibold text-navy' : 'text-muted hover:text-navy',
                       )}
                     >
                       <span className={cx('num text-[11px] font-bold', active ? 'text-accent' : 'text-sky')}>
                         {step.number}
                       </span>
-                      {step.label}
+                      <span className="hidden md:inline">{step.label}</span>
                       {step.number === '05' && unseenAlerts > 0 && (
                         <span className="num ml-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center self-center rounded-full bg-high px-1 text-[10px] font-bold text-white">
                           {unseenAlerts}
@@ -74,8 +74,11 @@ export function AppShell() {
                 <div className="text-[11px] text-muted">Winterthur · carpentry</div>
               </div>
             )}
-            {state.mode === 'getToKnow' && <Badge tone="accent">Documents only</Badge>}
-            {state.mode === 'connected' && <Badge tone="navy">Connected</Badge>}
+            {state.mode !== 'none' && (
+              <span className="hidden sm:block">
+                {state.mode === 'getToKnow' ? <Badge tone="accent">Documents only</Badge> : <Badge tone="navy">Connected</Badge>}
+              </span>
+            )}
             <Link
               to="/plans"
               className={cx(
