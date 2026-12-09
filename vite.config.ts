@@ -15,4 +15,15 @@ export default defineConfig(({ command }) => ({
   // the production build uses the GitHub Pages sub-path.
   base: command === 'build' ? `/${REPO_NAME}/` : '/',
   plugins: [react(), tailwindcss()],
+  build: {
+    rollupOptions: {
+      output: {
+        // Separate files for the big libraries, so the app code stays small.
+        manualChunks: {
+          react: ['react', 'react-dom', 'react-router-dom'],
+          charts: ['recharts'],
+        },
+      },
+    },
+  },
 }))

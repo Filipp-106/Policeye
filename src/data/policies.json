@@ -1,0 +1,64 @@
+{
+  "_comment": "The company's 4 existing policies. Insurer names are fictitious, except Suva: carpentry firms are insured with Suva for UVG by law.",
+  "policies": [
+    {
+      "id": "property",
+      "type": "Property and contents",
+      "insurer": "Insurer D",
+      "policyNumber": "D-4471-2209",
+      "renewalDate": "2027-03-31",
+      "noticeDeadline": "2026-12-31",
+      "premium": 1850,
+      "sumsInsured": [
+        { "item": "Machinery and equipment", "amount": 400000 },
+        { "item": "Stock (goods and materials)", "amount": 30000 }
+      ],
+      "deductible": 500,
+      "covers": ["Fire and natural hazards", "Water damage", "Theft (burglary)", "Glass"],
+      "notCovered": ["Business interruption", "Cyber events and data loss", "Machinery breakdown"],
+      "clauses": ["Underinsurance: proportional reduction if the sum insured is below the value (Art. 69 VVG), waived up to 10%"]
+    },
+    {
+      "id": "liability",
+      "type": "Business liability",
+      "insurer": "Insurer D",
+      "policyNumber": "D-4471-2210",
+      "renewalDate": "2027-03-31",
+      "noticeDeadline": "2026-12-31",
+      "premium": 2140,
+      "sumsInsured": [{ "item": "Personal injury and property damage per claim", "amount": 5000000 }],
+      "deductible": 500,
+      "covers": ["Personal injury and property damage", "Product liability", "Damage to customer property being worked on (CHF 100'000)"],
+      "notCovered": ["Data protection violations and cyber liability", "Contractual penalties"],
+      "clauses": []
+    },
+    {
+      "id": "uvg",
+      "type": "Accident insurance (UVG)",
+      "insurer": "Suva",
+      "policyNumber": "4471.29",
+      "renewalDate": "2027-01-01",
+      "premium": 19110,
+      "declaredPayroll": 455000,
+      "declaredHeadcount": 6,
+      "premiumRate": 0.042,
+      "covers": ["Occupational and non-occupational accidents of all employees (mandatory by law)"],
+      "notCovered": [],
+      "clauses": ["Provisional premium on the declared payroll; the final premium is settled on the actual payroll after year end"]
+    },
+    {
+      "id": "ktg",
+      "type": "Daily sickness benefit (KTG)",
+      "insurer": "Insurer D",
+      "policyNumber": "D-4471-3301",
+      "renewalDate": "2027-01-01",
+      "premium": 7280,
+      "declaredPayroll": 455000,
+      "declaredHeadcount": 6,
+      "premiumRate": 0.016,
+      "covers": ["80% of salary from day 31, for up to 730 days"],
+      "notCovered": ["Employees not named in the payroll declaration"],
+      "clauses": ["Insured persons: employees named in the payroll declaration (6)"]
+    }
+  ]
+}

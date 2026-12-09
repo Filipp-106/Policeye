@@ -1,0 +1,17 @@
+{
+  "_comment": "Demo company. All data is fictitious.",
+  "name": "Holzbau Brunner GmbH",
+  "legalForm": "GmbH",
+  "city": "Winterthur",
+  "canton": "ZH",
+  "noga": "43.32",
+  "nogaDivision": "43",
+  "nogaLabel": "Building joinery and carpentry",
+  "industryLabel": "Carpentry",
+  "founded": 2009,
+  "owner": "Marco Brunner",
+  "ownerRole": "Owner and managing director",
+  "employees": 9,
+  "revenue": 1800000,
+  "activities": "Custom joinery, built-in furniture, windows and doors. Webshop for furniture kits since September 2026."
+}

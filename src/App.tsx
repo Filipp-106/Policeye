@@ -1,7 +1,9 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AppShell } from './components/AppShell'
+import { Dashboard } from './pages/Dashboard'
 import { Landing } from './pages/Landing'
 import { Placeholder } from './pages/Placeholder'
+import { TreatRedirect } from './pages/TreatRedirect'
 import { DemoStateProvider } from './state/DemoState'
 
 /**
@@ -17,8 +19,8 @@ export default function App() {
           <Route element={<AppShell />}>
             <Route path="/upload" element={<Placeholder number="01" label="Get to know" title="Start with the documents you choose." milestone={6} />} />
             <Route path="/connect" element={<Placeholder number="01" label="Connect" title="Connect once. We keep watching." milestone={5} />} />
-            <Route path="/dashboard" element={<Placeholder number="02" label="Quantify" title="Every risk in CHF." milestone={2} />} />
-            <Route path="/treat" element={<Placeholder number="03" label="Treat" title="Close the gap – or insure it." milestone={3} />} />
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/treat" element={<TreatRedirect />} />
             <Route path="/risks/:riskId" element={<Placeholder number="03" label="Treat" title="Risk detail" milestone={3} />} />
             <Route path="/price" element={<Placeholder number="04" label="Price" title="Fair prices, every commission disclosed." milestone={4} />} />
             <Route path="/monitor" element={<Placeholder number="05" label="Monitor" title="We keep watching." milestone={5} />} />

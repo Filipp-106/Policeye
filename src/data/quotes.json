@@ -1,0 +1,126 @@
+{
+  "_comment": "Simulated quotes from fictitious insurers. premium = fair-price benchmark x priceFactor (simulated insurer pricing). Coverage score = sum of the weights of the criteria a quote meets.",
+  "lines": {
+    "property": {
+      "label": "Property and contents",
+      "riskId": "underinsurance",
+      "coverDescription": "Machinery and equipment plus stock at today's value. Fire, natural hazards, water, theft.",
+      "criteria": [
+        { "id": "fire", "label": "Fire and natural hazards", "weight": 25 },
+        { "id": "water", "label": "Water damage", "weight": 15 },
+        { "id": "theft", "label": "Theft, also without forced entry", "weight": 15 },
+        { "id": "glass", "label": "Glass breakage", "weight": 5 },
+        { "id": "waiver", "label": "Underinsurance waived up to 10%", "weight": 15 },
+        { "id": "autoAdjust", "label": "Sum insured follows inventory automatically", "weight": 15 },
+        { "id": "lowDeductible", "label": "Deductible CHF 500 or less", "weight": 10 }
+      ],
+      "quotes": [
+        {
+          "id": "property-a",
+          "insurer": "Insurer A",
+          "priceFactor": 1.04,
+          "deductible": 500,
+          "features": { "fire": true, "water": true, "theft": true, "glass": true, "waiver": true, "autoAdjust": false, "lowDeductible": true },
+          "exclusions": ["Gradual damage", "Wear and tear"]
+        },
+        {
+          "id": "property-b",
+          "insurer": "Insurer B",
+          "priceFactor": 0.93,
+          "deductible": 1000,
+          "features": { "fire": true, "water": true, "theft": true, "glass": false, "waiver": true, "autoAdjust": true, "lowDeductible": false },
+          "exclusions": ["Glass breakage", "Gradual damage"]
+        },
+        {
+          "id": "property-c",
+          "insurer": "Insurer C",
+          "priceFactor": 1.21,
+          "deductible": 200,
+          "features": { "fire": true, "water": true, "theft": true, "glass": true, "waiver": true, "autoAdjust": true, "lowDeductible": true },
+          "exclusions": ["Wear and tear"]
+        }
+      ]
+    },
+    "cyber": {
+      "label": "Cyber insurance",
+      "riskId": "cyber",
+      "coverDescription": "Own damage, business interruption and liability after a cyber attack, with incident response service.",
+      "criteria": [
+        { "id": "hotline", "label": "24/7 incident response hotline and IT experts", "weight": 20 },
+        { "id": "ransomware", "label": "Ransomware and extortion", "weight": 15 },
+        { "id": "interruption", "label": "Business interruption after an attack", "weight": 20 },
+        { "id": "breach", "label": "Data breach and customer notification costs", "weight": 15 },
+        { "id": "socialEngineering", "label": "Fake invoices and social engineering", "weight": 15 },
+        { "id": "lowDeductible", "label": "Deductible CHF 1'000 or less", "weight": 15 }
+      ],
+      "quotes": [
+        {
+          "id": "cyber-a",
+          "insurer": "Insurer A",
+          "priceFactor": 0.95,
+          "deductible": 1000,
+          "features": { "hotline": true, "ransomware": true, "interruption": true, "breach": true, "socialEngineering": false, "lowDeductible": true },
+          "exclusions": ["Fake invoices and social engineering", "Systems not patched for 90+ days"],
+          "precondition": "Multi-factor authentication on all accounts"
+        },
+        {
+          "id": "cyber-b",
+          "insurer": "Insurer B",
+          "priceFactor": 1.28,
+          "deductible": 500,
+          "features": { "hotline": true, "ransomware": true, "interruption": true, "breach": true, "socialEngineering": true, "lowDeductible": true },
+          "exclusions": ["War and state-sponsored attacks"],
+          "precondition": "Multi-factor authentication on all accounts"
+        },
+        {
+          "id": "cyber-c",
+          "insurer": "Insurer C",
+          "priceFactor": 0.82,
+          "deductible": 5000,
+          "features": { "hotline": true, "ransomware": false, "interruption": false, "breach": true, "socialEngineering": false, "lowDeductible": false },
+          "exclusions": ["Ransomware and extortion", "Business interruption", "Fake invoices and social engineering"],
+          "precondition": "Multi-factor authentication on all accounts"
+        }
+      ]
+    },
+    "bi": {
+      "label": "Business interruption",
+      "riskId": "businessInterruption",
+      "coverDescription": "Lost gross profit for up to 12 months when production stops after damage or machinery breakdown.",
+      "criteria": [
+        { "id": "machineryBreakdown", "label": "Interruption after machinery breakdown (CNC)", "weight": 30 },
+        { "id": "fire", "label": "Interruption after fire, water, natural hazards", "weight": 20 },
+        { "id": "twelveMonths", "label": "Indemnity period 12 months", "weight": 15 },
+        { "id": "shortWaiting", "label": "Waiting period 2 days or less", "weight": 15 },
+        { "id": "contingent", "label": "Interruption at a key supplier or customer", "weight": 10 },
+        { "id": "extraCosts", "label": "Extra costs (rental machine, outsourcing)", "weight": 10 }
+      ],
+      "quotes": [
+        {
+          "id": "bi-a",
+          "insurer": "Insurer A",
+          "priceFactor": 1.2,
+          "waitingDays": 1,
+          "features": { "machineryBreakdown": true, "fire": true, "twelveMonths": true, "shortWaiting": true, "contingent": true, "extraCosts": true },
+          "exclusions": ["Pandemic and epidemic closures"]
+        },
+        {
+          "id": "bi-b",
+          "insurer": "Insurer B",
+          "priceFactor": 0.88,
+          "waitingDays": 5,
+          "features": { "machineryBreakdown": false, "fire": true, "twelveMonths": true, "shortWaiting": false, "contingent": false, "extraCosts": true },
+          "exclusions": ["Machinery breakdown", "Interruption at suppliers or customers"]
+        },
+        {
+          "id": "bi-c",
+          "insurer": "Insurer C",
+          "priceFactor": 0.99,
+          "waitingDays": 2,
+          "features": { "machineryBreakdown": true, "fire": true, "twelveMonths": true, "shortWaiting": true, "contingent": false, "extraCosts": true },
+          "exclusions": ["Interruption at suppliers or customers"]
+        }
+      ]
+    }
+  }
+}

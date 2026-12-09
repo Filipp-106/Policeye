@@ -1,6 +1,7 @@
 import { FastForward, RotateCcw, SlidersHorizontal, Zap } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { preparedExtraction, sampleFiles } from '../services/ai'
 import { useDemo } from '../state/DemoState'
 import { cx } from './ui'
 
@@ -75,7 +76,7 @@ export function DemoMenu() {
             title="Jump to fully connected state"
             hint="Fallback: all systems connected, sample documents loaded"
             onClick={() => {
-              jumpToConnected([], [])
+              jumpToConnected(sampleFiles(), preparedExtraction())
               setOpen(false)
               navigate('/dashboard')
             }}

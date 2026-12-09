@@ -17,6 +17,10 @@
   --color-sky: #A9C8EE;      /* secondary blue */
   --color-line: #DCE3EE;     /* borders */
 
+  /* Chart marks - validated pair from the blue family (colour-blind safe on white) */
+  --color-chart-uncovered: #2F5E9E;
+  --color-chart-covered: #7AA8E8;
+
   /* Risk severity - muted, used sparingly */
   --color-high: #A9473F;
   --color-high-bg: #F5E3E0;

@@ -1,0 +1,19 @@
+{
+  "_comment": "IT inventory read from Microsoft 365 and the device list. Fictitious.",
+  "asOf": "2026-12-06",
+  "m365": { "accounts": 5, "mfaEnabled": 0, "adminAccounts": 2, "adminWithoutMfa": 2 },
+  "backups": { "method": "NAS in the office, nightly copy", "offsite": false, "lastRestoreTest": null },
+  "devices": [
+    { "name": "Office laptops", "count": 3, "os": "Windows 11", "supported": true },
+    { "name": "CNC control PC", "count": 1, "os": "Windows 10", "supported": false, "note": "No security updates since 14.10.2025, connected to the office network" },
+    { "name": "Workshop tablets", "count": 2, "os": "iPadOS", "supported": true }
+  ],
+  "webshop": {
+    "platform": "Hosted e-commerce platform",
+    "launched": "2026-09-15",
+    "collects": ["Name", "Address", "E-mail", "Phone", "Order history"],
+    "customerRecords": 640,
+    "paymentProvider": "External payment provider (no card data stored)",
+    "privacyNotice": false
+  }
+}

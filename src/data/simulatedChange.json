@@ -1,0 +1,6 @@
+{
+  "_comment": "What the 'Simulate change' button changes in the company data. Used in the live demo.",
+  "label": "3 new hires + inventory +40%",
+  "newHires": 3,
+  "inventoryGrowth": 0.4
+}

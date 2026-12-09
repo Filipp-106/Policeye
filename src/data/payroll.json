@@ -1,0 +1,20 @@
+{
+  "_comment": "Payroll summary as delivered via Swissdec ELM. Fictitious.",
+  "asOf": "2026-11-30",
+  "headcount": 9,
+  "headcountHistory": [
+    { "date": "2025-01-01", "headcount": 6 },
+    { "date": "2025-07-01", "headcount": 7 },
+    { "date": "2026-02-01", "headcount": 8 },
+    { "date": "2026-08-01", "headcount": 9 }
+  ],
+  "annualPayroll": 690000,
+  "roles": [
+    { "role": "Owner and managing director", "count": 1 },
+    { "role": "Office and accounting (60%)", "count": 1 },
+    { "role": "Carpenters and joiners", "count": 5 },
+    { "role": "Apprentices", "count": 2 }
+  ],
+  "averageMonthlySalaryNewHires": 5500,
+  "salariesPerYear": 13
+}

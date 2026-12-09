@@ -1,0 +1,45 @@
+{
+  "_comment": "Prepared results of the simulated AI document reading ('Get to know' mode). Any uploaded file maps to these results.",
+  "documents": [
+    {
+      "id": "policy",
+      "sampleFile": "Brunner_Policy_Property-Liability_2026.pdf",
+      "title": "Business insurance policy (property and liability)",
+      "kind": "Insurance policy"
+    },
+    {
+      "id": "inventory",
+      "sampleFile": "Brunner_Inventory-List_2026-11.pdf",
+      "title": "Inventory list per 30.11.2026 (bexio export)",
+      "kind": "Inventory list"
+    },
+    {
+      "id": "ktg",
+      "sampleFile": "Brunner_Policy_KTG-Payroll-Declaration_2026.pdf",
+      "title": "Daily sickness benefit policy with payroll declaration",
+      "kind": "Insurance policy"
+    }
+  ],
+  "steps": [
+    "Reading policy…",
+    "Extracting sums insured…",
+    "Reading inventory list…",
+    "Matching with inventory…",
+    "Checking exclusions and renewal dates…",
+    "Comparing declared payroll…"
+  ],
+  "fields": [
+    { "id": "stockSumInsured", "documentId": "policy", "label": "Stock sum insured", "kind": "chf", "value": "30000", "snippet": "Waren und Vorräte (stock) … CHF 30'000.–", "page": 2, "confidence": 0.98 },
+    { "id": "machinerySumInsured", "documentId": "policy", "label": "Machinery sum insured", "kind": "chf", "value": "400000", "snippet": "Maschinen und Einrichtungen (machinery and equipment) … CHF 400'000.–", "page": 2, "confidence": 0.98 },
+    { "id": "propertyDeductible", "documentId": "policy", "label": "Deductible per claim", "kind": "chf", "value": "500", "snippet": "Selbstbehalt pro Schadenfall (deductible per claim): CHF 500.–", "page": 2, "confidence": 0.95 },
+    { "id": "biCover", "documentId": "policy", "label": "Business interruption", "kind": "text", "value": "Not insured", "snippet": "Betriebsunterbruch (business interruption): nicht versichert", "page": 3, "confidence": 0.93 },
+    { "id": "propertyExclusions", "documentId": "policy", "label": "Key exclusions", "kind": "text", "value": "Cyber events and data loss; machinery breakdown", "snippet": "Nicht versichert sind: Cyber-Ereignisse und Datenverlust, Maschinenbruch …", "page": 4, "confidence": 0.88 },
+    { "id": "renewalDate", "documentId": "policy", "label": "Renewal date", "kind": "date", "value": "31.03.2027", "snippet": "Vertragsablauf (expiry): 31.03.2027 · Kündigungsfrist (notice) 3 Monate", "page": 1, "confidence": 0.97 },
+    { "id": "stockValue", "documentId": "inventory", "label": "Inventory value", "kind": "chf", "value": "60000", "snippet": "Total Lagerwert per 30.11.2026 (total inventory value): CHF 60'000.00", "page": 1, "confidence": 0.99 },
+    { "id": "cncMachine", "documentId": "inventory", "label": "Key machine", "kind": "text", "value": "1 CNC machining centre, replacement value CHF 240'000", "snippet": "CNC-Bearbeitungszentrum 5-Achs, Neuwert (replacement value) CHF 240'000.–", "page": 2, "confidence": 0.9 },
+    { "id": "declaredPayroll", "documentId": "ktg", "label": "Declared payroll", "kind": "chf", "value": "455000", "snippet": "Deklarierte Lohnsumme 2026 (declared payroll): CHF 455'000.–", "page": 1, "confidence": 0.97 },
+    { "id": "declaredHeadcount", "documentId": "ktg", "label": "Insured persons", "kind": "number", "value": "6", "snippet": "Versicherte Personen (insured persons): 6, gemäss Lohndeklaration", "page": 1, "confidence": 0.96 },
+    { "id": "ktgRenewal", "documentId": "ktg", "label": "Renewal date", "kind": "date", "value": "01.01.2027", "snippet": "Hauptverfall (renewal): 01.01.2027", "page": 1, "confidence": 0.95 },
+    { "id": "currentHeadcount", "documentId": "none", "label": "Employees today", "kind": "number", "value": "9", "snippet": "Not in your documents. Please confirm the current number of employees.", "page": null, "confidence": 0, "needsConfirmation": true }
+  ]
+}

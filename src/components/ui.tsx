@@ -99,7 +99,7 @@ export function StatTile({
   return (
     <Card tone={tone} className={cx('p-5', className)}>
       {label && <div className={cx('label-caps mb-3', dark && 'text-sky')}>{label}</div>}
-      <div className={cx('num text-[30px] leading-none font-bold', dark ? 'text-white' : 'text-navy', valueClassName)}>
+      <div className={cx('text-[30px] leading-none font-bold', dark ? 'text-white' : 'text-navy', valueClassName)}>
         {value}
       </div>
       {caption && <div className={cx('mt-2 text-[13px] leading-snug', dark ? 'text-sky' : 'text-body')}>{caption}</div>}

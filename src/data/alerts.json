@@ -1,0 +1,15 @@
+{
+  "_comment": "Early-warning alerts. 'baseline' are past alerts. 'afterChange' appear when 'Simulate change' is clicked; {placeholders} are filled with live figures.",
+  "baseline": [
+    { "id": "a-mfa", "date": "2026-12-06", "source": "m365", "title": "No multi-factor authentication", "detail": "0 of 5 Microsoft 365 accounts use MFA, including 2 admin accounts.", "riskIds": ["cyber"], "severity": "high" },
+    { "id": "a-renewal", "date": "2026-12-01", "source": "policies", "title": "Renewal coming up", "detail": "Property and liability policies renew on 31.03.2027. Notice deadline 31.12.2026: the moment to fix sums insured and compare prices.", "riskIds": ["underinsurance"], "severity": "medium" },
+    { "id": "a-inventory", "date": "2026-11-30", "source": "bexio", "title": "Inventory at CHF 60'000", "detail": "Twice the stock sum insured of CHF 30'000. In a loss, only 50% would be paid.", "riskIds": ["underinsurance"], "severity": "medium" },
+    { "id": "a-webshop", "date": "2026-09-15", "source": "bexio", "title": "New webshop revenue account", "detail": "Account 3420 'Webshop sales' opened. Online sales bring customer data and IT dependency, and no cyber cover was found.", "riskIds": ["cyber", "dataProtection"], "severity": "high" },
+    { "id": "a-headcount", "date": "2026-08-01", "source": "payroll", "title": "Headcount 8 → 9", "detail": "Payroll now CHF 690'000. Accident and sickness insurance are still declared on CHF 455'000 (6 employees).", "riskIds": ["payroll"], "severity": "high" }
+  ],
+  "afterChange": [
+    { "id": "c-hires", "source": "payroll", "title": "{newHires} new employees registered", "detail": "Headcount {headcountBefore} → {headcount}. Payroll {annualPayroll}, now {payrollGap} above the declared payroll. {uninsuredEmployees} employees have no sickness benefit cover.", "riskIds": ["payroll"], "severity": "high" },
+    { "id": "c-inventory", "source": "bexio", "title": "Inventory +{inventoryGrowth} to {stockValue}", "detail": "Stock is now only {insuredShare} insured. If a fire destroyed half of it, you would pay {exampleGap} yourself.", "riskIds": ["underinsurance"], "severity": "high" },
+    { "id": "c-exposure", "source": "model", "title": "Uncovered exposure up {exposureDelta}", "detail": "Policeye recalculated all risks. Recommended measures are updated and waiting for advisor review.", "riskIds": [], "severity": "medium" }
+  ]
+}
