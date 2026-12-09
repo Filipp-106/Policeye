@@ -16,7 +16,7 @@ Student project, HSG FinTech Certificate.
 
 | Step | Screen | What you see |
 |---|---|---|
-| Start | Landing | Two entry options: connect your systems, or "Get to know" with documents only |
+| Start | Landing | The Policeye eye scanning the demo company for gaps; two entry options: "Get to know" with documents only, or connect your systems |
 | 01 Connect | Upload ("Get to know") | Privacy-first entry: drop documents or use 3 sample documents, simulated AI reading, editable extracted fields with source snippets |
 | 01 Connect | Connect | bexio, payroll (Swissdec), Microsoft 365 / IT, insurance policies: simulated read-only connection and what was read |
 | 02 Quantify | Dashboard | Total and uncovered exposure in CHF, ranked risks, risk matrix, covered vs uncovered chart |
@@ -147,21 +147,23 @@ Bottom right on every screen: **Demo mode**.
 
 **Before you start:** open https://filipp-106.github.io/Policeye/ in Chrome, click **Demo mode → Reset all data**, set browser zoom to 100%, and go full screen (Cmd+Ctrl+F on Mac, F11 on Windows). Best at 1440×900.
 
+**Tip:** the bar at the bottom of every screen shows the step you are on, and its blue button (bottom right) always takes you to the next step. If something must be done on the screen first, the bar says what.
+
 | Time | Click | Say |
 |---|---|---|
 | 0:00 | Start page | "This is Holzbau Brunner, a carpentry in Winterthur with 9 employees. Like most SMEs, they have nobody managing risk. And the first question they ask us is: where does my data go? So they can start without connecting anything." |
 | 0:20 | **Get to know: upload documents** | Point at the dark panel: "Only the documents you choose, processed for this analysis only." |
 | 0:30 | **Use sample documents** | While the AI reads (5 seconds): "Our AI reads their insurance policy, inventory list and payroll declaration. In production it runs on Swiss servers." |
 | 0:40 | Scroll through the review | "Every value comes with its source in the document, and the owner can correct anything. What the AI can't find, it asks: how many employees today? Nine." |
-| 0:55 | **Run first risk check** | "From three documents: CHF 435'640 of risk that is not insured. Some figures are estimates, and three checks need data we don't have yet." |
-| 1:10 | **Connect your systems** → **Connect all four** → **Run full analysis** | "Once they trust us, they connect bexio, payroll, Microsoft 365 and their policies. Read-only." |
+| 0:55 | **Run first risk check** (or the blue button bottom right) | "From three documents: CHF 435'640 of risk that is not insured. Some figures are estimates, and three checks need data we don't have yet." |
+| 1:10 | **Next: connect for the full picture** → **Connect all four** → **Next: run full analysis** | "Once they trust us, they connect bexio, payroll, Microsoft 365 and their policies. Read-only." |
 | 1:35 | Dashboard: click the big number **CHF 743'960** | "Now all seven risks. Every number is traceable: here's exactly how it is calculated, and where each input comes from." Close the popup (Esc). |
 | 1:55 | Click marker **7** in the risk matrix (Underinsured stock) | "Remember the carpenter from our problem slide?" |
 | 2:00 | Risk detail | "Stock worth CHF 60'000, insured for CHF 30'000. A fire destroys half: the insurer pays only 50%, so CHF 15'000 comes out of their pocket. The chart says it all: the business changes, the cover doesn't." |
 | 2:20 | Scroll to **Treatment options** | "We compare every option in CHF. Recommended: raise the sum insured, for CHF 130 more per year." |
 | 2:35 | **Compare insurers** | "Three insurers, same cover, checked against a fair-price band for carpentry firms this size. Insurer C is above the band. We recommend Insurer B. Full transparency: we earn CHF 158 on it, and we show that on every quote." |
 | 2:55 | **Sign off as advisor** | "No recommendation is final until a licensed advisor signs it off." |
-| 3:05 | **05 Monitor** → **Simulate change** | "Policeye keeps watching. Three new hires, and inventory up 40%. Three alerts: six employees without sickness cover, stock only about 36% insured." |
+| 3:05 | **Next: early warning** → **Simulate change** | "Policeye keeps watching. Three new hires, and inventory up 40%. Three alerts: six employees without sickness cover, stock only about 36% insured." |
 | 3:30 | **See updated dashboard** | "Uncovered exposure up CHF 24'000, and the stock risk moved from medium to high. The owner knows before the claim, not after." |
 | 3:45 | **06 Report** → **Generate risk report** | "One click: summary, risks in CHF, measures, insurance proposal with disclosed commission, assumptions. Ready for the fiduciary, the bank or the board." Optional: **Export PDF**. |
 | 4:05 | Close | "From company data to risk report in four minutes. See the gap before it costs." |

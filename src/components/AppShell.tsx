@@ -6,17 +6,10 @@ import { buildAlerts } from '../logic/alerts'
 import { useDemo } from '../state/DemoState'
 import { useAssessment } from '../state/useAssessment'
 import { DemoMenu } from './DemoMenu'
+import { NextStepBar } from './NextStepBar'
+import { STEPS } from './steps'
 import { Badge, EyeLogo, Wordmark, cx } from './ui'
 
-/** The six steps of the solution slide. Each screen belongs to one step. */
-export const STEPS = [
-  { number: '01', label: 'Connect', to: '/connect', match: ['/connect', '/upload'] },
-  { number: '02', label: 'Quantify', to: '/dashboard', match: ['/dashboard'] },
-  { number: '03', label: 'Treat', to: '/treat', match: ['/treat', '/risks'] },
-  { number: '04', label: 'Price', to: '/price', match: ['/price'] },
-  { number: '05', label: 'Monitor', to: '/monitor', match: ['/monitor'] },
-  { number: '06', label: 'Report', to: '/report', match: ['/report'] },
-] as const
 
 export function AppShell() {
   const { pathname } = useLocation()
@@ -28,7 +21,7 @@ export function AppShell() {
   )
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col pb-[68px] print:pb-0">
       <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur print:hidden">
         <div className="mx-auto flex h-16 max-w-[1320px] items-center gap-3 px-4 sm:gap-6 sm:px-6 lg:px-8">
           <Link to="/" className="flex shrink-0 items-center gap-2" aria-label="Policeye start page">
@@ -104,6 +97,8 @@ export function AppShell() {
           <DemoMenu />
         </div>
       </footer>
+
+      <NextStepBar />
     </div>
   )
 }
@@ -125,7 +120,7 @@ function ChangeToast({ at, onMonitor }: { at: string | null; onMonitor: boolean 
 
   if (!visible || onMonitor) return null
   return (
-    <div role="status" className="animate-fade-in fixed right-6 bottom-16 z-40 w-[360px] bg-navy p-4 text-white shadow-[0_12px_32px_rgba(22,34,63,0.25)] print:hidden">
+    <div role="status" className="animate-fade-in fixed right-6 bottom-[88px] z-40 w-[360px] bg-navy p-4 text-white shadow-[0_12px_32px_rgba(22,34,63,0.25)] print:hidden">
       <div className="flex items-start gap-3">
         <Zap className="mt-0.5 h-4 w-4 shrink-0 text-sky" aria-hidden />
         <div className="flex-1">

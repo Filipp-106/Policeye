@@ -1,7 +1,7 @@
 import { ArrowRight, ShieldCheck } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { STEPS } from '../components/AppShell'
+import { STEPS } from '../components/steps'
 import { Wordmark, cx } from '../components/ui'
 import { bexio, getPolicy, payroll } from '../data'
 import { daysUntil, formatDate, pct } from '../logic/format'
