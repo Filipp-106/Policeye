@@ -1,4 +1,5 @@
 import type { LineId, Mode, SourceId } from '../types'
+import type { DataContext } from './context'
 
 export type RiskId =
   | 'underinsurance'
@@ -167,8 +168,21 @@ export interface LineEvaluation {
   selectedQuoteId: string
 }
 
+/** A value Policeye watches continuously (Monitor screen). */
+export interface Indicator {
+  id: string
+  label: string
+  value: string
+  reference: string
+  status: Severity | 'ok'
+  riskId?: RiskId
+  source: Source
+}
+
 export interface Assessment {
   mode: Mode
+  context: DataContext
+  indicators: Indicator[]
   /** Employees today (for size-based pricing). */
   headcount: number
   risks: Risk[]

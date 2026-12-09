@@ -1,7 +1,9 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AppShell } from './components/AppShell'
+import { Connect } from './pages/Connect'
 import { Dashboard } from './pages/Dashboard'
 import { Landing } from './pages/Landing'
+import { Monitor } from './pages/Monitor'
 import { Placeholder } from './pages/Placeholder'
 import { Price } from './pages/Price'
 import { RiskDetail } from './pages/RiskDetail'
@@ -20,12 +22,12 @@ export default function App() {
           <Route path="/" element={<Landing />} />
           <Route element={<AppShell />}>
             <Route path="/upload" element={<Placeholder number="01" label="Get to know" title="Start with the documents you choose." milestone={6} />} />
-            <Route path="/connect" element={<Placeholder number="01" label="Connect" title="Connect once. We keep watching." milestone={5} />} />
+            <Route path="/connect" element={<Connect />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/treat" element={<TreatRedirect />} />
             <Route path="/risks/:riskId" element={<RiskDetail />} />
             <Route path="/price" element={<Price />} />
-            <Route path="/monitor" element={<Placeholder number="05" label="Monitor" title="We keep watching." milestone={5} />} />
+            <Route path="/monitor" element={<Monitor />} />
             <Route path="/report" element={<Placeholder number="06" label="Report" title="One click, one risk report." milestone={7} />} />
             <Route path="/plans" element={<Placeholder label="Plans & pricing" title="Professional risk management at SME prices." milestone={7} />} />
           </Route>

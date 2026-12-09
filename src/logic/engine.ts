@@ -16,7 +16,8 @@ import {
   assessPayroll,
   assessUnderinsurance,
 } from './risks'
-import type { Assessment, LockedRisk, Risk, Totals } from './types'
+import { chf, formatDate, pct } from './format'
+import type { Assessment, Indicator, LockedRisk, Risk, Totals } from './types'
 
 const TOTAL_SOURCE = { kind: 'model' as const, label: 'Calculated per risk (see risk detail)' }
 
@@ -67,7 +68,16 @@ export function assessContext(ctx: DataContext, state: Pick<DemoState, 'selected
       requires: ['m365'],
     })
 
-  return { mode: ctx.mode, headcount: ctx.headcount.value, risks, locked, totals: totalsFor(risks), lines }
+  return {
+    mode: ctx.mode,
+    context: ctx,
+    indicators: indicatorsFor(ctx),
+    headcount: ctx.headcount.value,
+    risks,
+    locked,
+    totals: totalsFor(risks),
+    lines,
+  }
 }
 
 function totalsFor(risks: Risk[]): Totals {
@@ -108,4 +118,67 @@ function totalsFor(risks: Risk[]): Totals {
       annualCost: recommended.reduce((s, o) => s + o.annualCost.value, 0),
     },
   }
+}
+
+function indicatorsFor(ctx: DataContext): Indicator[] {
+  const ratio = ctx.stockValue.value > 0 ? ctx.stockSumInsured.value / ctx.stockValue.value : 1
+  const list: Indicator[] = [
+    {
+      id: 'headcount',
+      label: 'Employees vs insured persons (KTG)',
+      value: `${ctx.headcount.value} employees`,
+      reference: `${ctx.declaredHeadcount.value} declared`,
+      status: ctx.headcount.value > ctx.declaredHeadcount.value ? 'high' : 'ok',
+      riskId: 'payroll',
+      source: ctx.headcount.source,
+    },
+    {
+      id: 'payroll',
+      label: 'Payroll vs declared payroll',
+      value: chf(ctx.annualPayroll.value),
+      reference: `${chf(ctx.declaredPayroll.value)} declared`,
+      status: ctx.annualPayroll.value > ctx.declaredPayroll.value * 1.1 ? 'high' : 'ok',
+      riskId: 'payroll',
+      source: ctx.annualPayroll.source,
+    },
+    {
+      id: 'inventory',
+      label: 'Inventory vs stock sum insured',
+      value: chf(ctx.stockValue.value),
+      reference: `${chf(ctx.stockSumInsured.value)} insured (${pct(Math.min(1, ratio))})`,
+      status: ratio >= 0.9 ? 'ok' : ratio >= 0.7 ? 'medium' : 'high',
+      riskId: 'underinsurance',
+      source: ctx.stockValue.source,
+    },
+    {
+      id: 'bi',
+      label: 'Gross profit vs interruption cover',
+      value: chf(ctx.revenue.value * ctx.grossMarginRate.value),
+      reference: ctx.hasBiCover ? 'Covered' : 'No cover',
+      status: ctx.hasBiCover ? 'ok' : 'high',
+      riskId: 'businessInterruption',
+      source: ctx.revenue.source,
+    },
+  ]
+  if (ctx.it.mfaAccounts !== null)
+    list.push({
+      id: 'mfa',
+      label: 'Accounts with multi-factor authentication',
+      value: `${ctx.it.mfaEnabled} of ${ctx.it.mfaAccounts}`,
+      reference: 'Target: all',
+      status: (ctx.it.mfaEnabled ?? 0) < ctx.it.mfaAccounts ? 'high' : 'ok',
+      riskId: 'cyber',
+      source: { kind: 'm365', label: 'Microsoft 365' },
+    })
+  if (ctx.noticeDeadline)
+    list.push({
+      id: 'renewal',
+      label: 'Policy renewal: notice deadline',
+      value: formatDate(ctx.noticeDeadline),
+      reference: `Renewal ${formatDate(ctx.renewalDate)}`,
+      status: 'medium',
+      riskId: 'underinsurance',
+      source: { kind: 'policies', label: 'Property and liability policies' },
+    })
+  return list
 }

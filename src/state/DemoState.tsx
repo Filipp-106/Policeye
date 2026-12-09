@@ -1,5 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { alerts as alertData } from '../data'
 import type { DemoState, ExtractedField, LineId, SignOff, SourceId, UploadedFile } from '../types'
+
+/** Past alerts count as already seen once systems are connected; only new ones get a badge. */
+const BASELINE_ALERT_IDS = alertData.baseline.map((a) => a.id)
 
 /**
  * Demo state: everything the presenter changes while clicking through the prototype.
@@ -109,6 +113,7 @@ export function DemoStateProvider({ children }: { children: ReactNode }) {
           mode: 'connected',
           connected: { bexio: true, payroll: true, m365: true, policies: true },
           currentPlan: s.currentPlan === 'none' || s.currentPlan === 'getToKnow' ? 'monitor' : s.currentPlan,
+          seenAlertIds: Array.from(new Set([...s.seenAlertIds, ...BASELINE_ALERT_IDS])),
         })),
       simulateChange: () =>
         update((s) =>
@@ -140,6 +145,7 @@ export function DemoStateProvider({ children }: { children: ReactNode }) {
           uploadedFiles: files,
           extraction,
           currentPlan: 'monitor',
+          seenAlertIds: BASELINE_ALERT_IDS,
         })),
       reset: () => update(() => createInitialState()),
     }),

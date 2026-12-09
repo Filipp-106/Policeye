@@ -1,6 +1,10 @@
-import { ChevronRight } from 'lucide-react'
+import { ArrowRight, ChevronRight, X, Zap } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
+import { alerts as alertData, simulatedChange } from '../data'
+import { buildAlerts } from '../logic/alerts'
 import { useDemo } from '../state/DemoState'
+import { useAssessment } from '../state/useAssessment'
 import { DemoMenu } from './DemoMenu'
 import { Badge, EyeLogo, Wordmark, cx } from './ui'
 
@@ -17,6 +21,11 @@ export const STEPS = [
 export function AppShell() {
   const { pathname } = useLocation()
   const { state } = useDemo()
+  const a = useAssessment()
+  const unseenAlerts = useMemo(
+    () => buildAlerts(state, a).filter((x) => !state.seenAlertIds.includes(x.id)).length,
+    [state, a],
+  )
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -46,6 +55,11 @@ export function AppShell() {
                         {step.number}
                       </span>
                       {step.label}
+                      {step.number === '05' && unseenAlerts > 0 && (
+                        <span className="num ml-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center self-center rounded-full bg-high px-1 text-[10px] font-bold text-white">
+                          {unseenAlerts}
+                        </span>
+                      )}
                     </Link>
                   </li>
                 )
@@ -79,12 +93,49 @@ export function AppShell() {
         <Outlet />
       </main>
 
+      <ChangeToast at={state.changeSimulatedAt} onMonitor={pathname.startsWith('/monitor')} />
+
       <footer className="border-t border-line print:hidden">
         <div className="mx-auto flex max-w-[1320px] items-center justify-between gap-4 px-6 py-3 text-[12px] text-muted lg:px-8">
           <span>Prototype · simulated data and AI</span>
           <DemoMenu />
         </div>
       </footer>
+    </div>
+  )
+}
+
+/** Short notice when "Simulate change" was applied (from any screen). */
+function ChangeToast({ at, onMonitor }: { at: string | null; onMonitor: boolean }) {
+  const [visible, setVisible] = useState(false)
+  const previous = useRef(at)
+
+  useEffect(() => {
+    if (at && at !== previous.current) {
+      setVisible(true)
+      const t = window.setTimeout(() => setVisible(false), 7000)
+      previous.current = at
+      return () => window.clearTimeout(t)
+    }
+    previous.current = at
+  }, [at])
+
+  if (!visible || onMonitor) return null
+  return (
+    <div role="status" className="animate-fade-in fixed right-6 bottom-16 z-40 w-[360px] bg-navy p-4 text-white shadow-[0_12px_32px_rgba(22,34,63,0.25)] print:hidden">
+      <div className="flex items-start gap-3">
+        <Zap className="mt-0.5 h-4 w-4 shrink-0 text-sky" aria-hidden />
+        <div className="flex-1">
+          <div className="text-[14px] font-bold">Change detected: {simulatedChange.label}</div>
+          <div className="mt-0.5 text-[13px] text-sky">All risks recalculated. {alertData.afterChange.length} new alerts.</div>
+          <Link to="/monitor" className="mt-2 inline-flex items-center gap-1 text-[13px] font-semibold text-white hover:text-sky">
+            See alerts <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+        <button onClick={() => setVisible(false)} aria-label="Close" className="text-sky hover:text-white">
+          <X className="h-4 w-4" />
+        </button>
+      </div>
     </div>
   )
 }
