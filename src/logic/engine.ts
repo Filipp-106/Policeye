@@ -67,7 +67,7 @@ export function assessContext(ctx: DataContext, state: Pick<DemoState, 'selected
       requires: ['m365'],
     })
 
-  return { mode: ctx.mode, risks, locked, totals: totalsFor(risks), lines }
+  return { mode: ctx.mode, headcount: ctx.headcount.value, risks, locked, totals: totalsFor(risks), lines }
 }
 
 function totalsFor(risks: Risk[]): Totals {

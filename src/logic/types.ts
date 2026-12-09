@@ -169,6 +169,8 @@ export interface LineEvaluation {
 
 export interface Assessment {
   mode: Mode
+  /** Employees today (for size-based pricing). */
+  headcount: number
   risks: Risk[]
   locked: LockedRisk[]
   totals: Totals
