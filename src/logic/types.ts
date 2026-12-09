@@ -101,6 +101,8 @@ export interface Risk {
   signals: Signal[]
   /** Values for the AI explanation template. */
   textValues: Record<string, string>
+  /** Raw numbers some screens need (e.g. for charts). */
+  numbers?: Record<string, number>
   example?: WorkedExample
   /** Cash effect that is not a loss, e.g. premium back-payment at the payroll audit. */
   cashImpact?: Figure

@@ -114,6 +114,7 @@ interface RiskCore {
   coverNote: string
   signals: Signal[]
   textValues: Record<string, string>
+  numbers?: Record<string, number>
   example?: WorkedExample
   cashImpact?: Figure
 }
@@ -197,7 +198,7 @@ export function assessUnderinsurance(ctx: DataContext, lines: Record<LineId, Lin
   )
   const coveredSevereValue = Math.min(si, severeValue * ratio)
   const ratioInput = input(
-    waived ? 'Insured share (gap within waiver)' : 'Insured share = sum insured ÷ stock value',
+    waived ? 'Insured share (gap within waiver)' : 'Insured share = sum insured / stock value',
     ratio,
     'pct',
     CALC,
@@ -222,7 +223,7 @@ export function assessUnderinsurance(ctx: DataContext, lines: Record<LineId, Lin
     rows: [
       { label: 'Stock value today', value: chf(value) },
       { label: 'Stock sum insured', value: chf(si) },
-      { label: 'Insured share', value: `${chf(si)} ÷ ${chf(value)} = ${pct(rawRatio)}` },
+      { label: 'Insured share', value: `${chf(si)} / ${chf(value)} = ${pct(rawRatio)}` },
       { label: `Fire destroys ${pct(m.exampleDamageShare)} of the stock`, value: chf(exLoss) },
       { label: `Insurer pays ${pct(ratio)} of the loss`, value: chf(exPayout) },
       { label: 'You pay yourself', value: chf(exGap), emphasis: true },
@@ -263,6 +264,7 @@ export function assessUnderinsurance(ctx: DataContext, lines: Record<LineId, Lin
       coverNote: waived ? 'Fully paid (gap within the 10% waiver)' : `Insurer pays only ${pct(ratio)} of any stock loss`,
       signals,
       example,
+      numbers: { stockValue: value, stockSumInsured: si, newSumInsured: newSi },
       textValues: {
         variant: waived ? 'noGap' : 'gap',
         stockValue: chf(value),
@@ -786,8 +788,8 @@ export function assessKeyPerson(ctx: DataContext): Risk | null {
   const frequency = freqFigure(m.frequency, 'Chance per year the owner cannot work for 3+ months', 'keyPerson.frequency')
   const averageLoss = figure(
     monthly * m.absenceMonthsAverage,
-    'Gross profit × top-3 share × loss share ÷ 12 × months away',
-    `${chf(gp)} × ${pct(ctx.top3CustomerShare.value)} × ${pct(m.keyAccountLossShare)} ÷ 12 × ${m.absenceMonthsAverage} months`,
+    'Gross profit × top-3 share × loss share / 12 × months away',
+    `${chf(gp)} × ${pct(ctx.top3CustomerShare.value)} × ${pct(m.keyAccountLossShare)} / 12 × ${m.absenceMonthsAverage} months`,
     [gpInput, ctx.top3CustomerShare, lossShareInput, monthlyInput, input('Months away (typical)', m.absenceMonthsAverage, 'months', model('keyPerson.absenceMonthsAverage'))],
   )
   const eal = ealFigure(frequency, averageLoss)
