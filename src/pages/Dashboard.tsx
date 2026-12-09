@@ -148,7 +148,7 @@ export function Dashboard() {
               <Sparkles className="h-4 w-4 text-accent" aria-hidden />
               <SectionLabel>Policeye AI</SectionLabel>
             </div>
-            <p className="text-[14px] leading-relaxed text-navy">{aiTexts.dashboardInsight}</p>
+            <p className="text-[14px] leading-relaxed text-navy">{a.mode === 'getToKnow' ? aiTexts.dashboardInsightGetToKnow : aiTexts.dashboardInsight}</p>
             <div className="mt-4 grid grid-cols-2 gap-3 border-t border-sky/60 pt-4">
               <div>
                 <div className="text-[11px] text-body">With recommended measures you pay</div>

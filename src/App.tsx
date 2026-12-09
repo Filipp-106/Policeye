@@ -8,6 +8,7 @@ import { Placeholder } from './pages/Placeholder'
 import { Price } from './pages/Price'
 import { RiskDetail } from './pages/RiskDetail'
 import { TreatRedirect } from './pages/TreatRedirect'
+import { Upload } from './pages/Upload'
 import { DemoStateProvider } from './state/DemoState'
 
 /**
@@ -21,7 +22,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route element={<AppShell />}>
-            <Route path="/upload" element={<Placeholder number="01" label="Get to know" title="Start with the documents you choose." milestone={6} />} />
+            <Route path="/upload" element={<Upload />} />
             <Route path="/connect" element={<Connect />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/treat" element={<TreatRedirect />} />

@@ -32,5 +32,6 @@
   },
   "reportSummary": "{company} faces {riskCount} operational risks with a combined severe-case exposure of {exposure}. Of this, {uncoveredExposure} is not insured today: the company would pay it itself. The largest gaps are {topRisks}. With the recommended measures, the uncovered exposure falls to {afterUncovered}, for {afterCost} a year in measures and premiums.",
   "reportSummaryGetToKnow": "Based on the {documentCount} documents you chose to share, {company} faces at least {riskCount} operational risks with a combined severe-case exposure of {exposure}. Of this, {uncoveredExposure} is not insured today. The largest gaps are {topRisks}. Some figures are estimates; connecting your systems makes them exact and adds checks we cannot do from documents alone.",
-  "dashboardInsight": "Most of your exposure is not insured. The gaps come from changes: a webshop, new employees, more stock. Your policies stayed the same."
+  "dashboardInsight": "Most of your exposure is not insured. The gaps come from changes: a webshop, new employees, more stock. Your policies stayed the same.",
+  "dashboardInsightGetToKnow": "Your documents already show the typical pattern: the business grew, the cover did not. Stock is insured for half its value, new employees are not declared, and there is no cover for business interruption or cyber. Connected systems would also show what changes next."
 }

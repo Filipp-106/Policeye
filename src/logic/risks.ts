@@ -182,7 +182,8 @@ export function assessUnderinsurance(ctx: DataContext, lines: Record<LineId, Lin
   const rawRatio = value > 0 ? Math.min(1, si / value) : 1
   const waived = 1 - rawRatio <= m.waiverThreshold
   const ratio = waived ? 1 : rawRatio
-  const isEstimate = ctx.mode === 'getToKnow'
+  // Both inputs come from documents or systems, never from estimates.
+  const isEstimate = false
 
   const frequency = freqFigure(m.frequency, 'Chance per year of damage to the stock', 'underinsurance.frequency')
   const dmg = input('Average damage share', m.averageDamageShare, 'pct', model('underinsurance.averageDamageShare'))
@@ -234,7 +235,7 @@ export function assessUnderinsurance(ctx: DataContext, lines: Record<LineId, Lin
   }
 
   const history = bexio.inventoryHistory
-  const signals: Signal[] = isEstimate
+  const signals: Signal[] = ctx.mode === 'getToKnow'
     ? [
         { source: ctx.stockValue.source, text: `Inventory value ${chf(value)}` },
         { source: ctx.stockSumInsured.source, text: `Stock sum insured ${chf(si)}` },

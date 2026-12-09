@@ -87,6 +87,7 @@ export interface AiTexts {
   reportSummary: string
   reportSummaryGetToKnow: string
   dashboardInsight: string
+  dashboardInsightGetToKnow: string
 }
 
 export const company = companyJson
