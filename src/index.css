@@ -1,0 +1,96 @@
+@import "tailwindcss";
+
+/*
+ * Policeye design tokens - taken from the pitch deck.
+ * Use these names in class names, e.g. bg-navy, text-body, border-line, bg-card.
+ */
+@theme {
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-canvas: #F5F8FC;   /* page background */
+  --color-navy: #16223F;     /* headings, primary text, dark panels */
+  --color-navy-2: #2C4370;   /* hover on navy */
+  --color-body: #55617A;     /* body text */
+  --color-muted: #6B7690;    /* captions, secondary text */
+  --color-card: #DCE8F7;     /* light blue card fill */
+  --color-accent: #3F72B5;   /* accent, primary buttons, section labels */
+  --color-sky: #A9C8EE;      /* secondary blue */
+  --color-line: #DCE3EE;     /* borders */
+
+  /* Risk severity - muted, used sparingly */
+  --color-high: #A9473F;
+  --color-high-bg: #F5E3E0;
+  --color-medium: #9A6B17;
+  --color-medium-bg: #F6ECD6;
+  --color-low: #3F7A55;
+  --color-low-bg: #E1EFE5;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-canvas font-sans text-body;
+    font-feature-settings: "tnum" 0;
+  }
+
+  h1, h2, h3, h4 {
+    @apply text-navy;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Small uppercase section label, like "THE PROBLEM" in the deck */
+  .label-caps {
+    @apply text-[11px] font-bold uppercase tracking-[0.22em] text-accent;
+  }
+
+  /* Figures in tables and tiles line up better with tabular numbers */
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer utilities {
+  .animate-fade-in {
+    animation: fade-in 0.35s ease-out both;
+  }
+
+  .animate-flash {
+    animation: flash 1.6s ease-out both;
+  }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes flash {
+  0% { background-color: var(--color-sky); }
+  100% { background-color: transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
+  .animate-flash {
+    animation: none;
+  }
+}
