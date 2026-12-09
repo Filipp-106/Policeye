@@ -28,7 +28,8 @@ export function proposal(a: Assessment): ProposalLine[] {
       out.push({ line: rec.line, label: line.label, riskName: risk.name, quote: selectedQuote(line) })
     }
   }
-  return out
+  const order: LineId[] = ['property', 'cyber', 'bi']
+  return out.sort((x, y) => order.indexOf(x.line) - order.indexOf(y.line))
 }
 
 export function getPlan(planId: string): Plan {

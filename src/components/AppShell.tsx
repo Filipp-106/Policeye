@@ -89,7 +89,7 @@ export function AppShell() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1320px] flex-1 px-6 py-10 lg:px-8">
+      <main className="mx-auto w-full max-w-[1320px] flex-1 px-6 py-10 lg:px-8 print:max-w-none print:p-0">
         <Outlet />
       </main>
 

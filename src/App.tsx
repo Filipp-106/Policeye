@@ -4,8 +4,9 @@ import { Connect } from './pages/Connect'
 import { Dashboard } from './pages/Dashboard'
 import { Landing } from './pages/Landing'
 import { Monitor } from './pages/Monitor'
-import { Placeholder } from './pages/Placeholder'
+import { Plans } from './pages/Plans'
 import { Price } from './pages/Price'
+import { Report } from './pages/Report'
 import { RiskDetail } from './pages/RiskDetail'
 import { TreatRedirect } from './pages/TreatRedirect'
 import { Upload } from './pages/Upload'
@@ -29,8 +30,8 @@ export default function App() {
             <Route path="/risks/:riskId" element={<RiskDetail />} />
             <Route path="/price" element={<Price />} />
             <Route path="/monitor" element={<Monitor />} />
-            <Route path="/report" element={<Placeholder number="06" label="Report" title="One click, one risk report." milestone={7} />} />
-            <Route path="/plans" element={<Placeholder label="Plans & pricing" title="Professional risk management at SME prices." milestone={7} />} />
+            <Route path="/report" element={<Report />} />
+            <Route path="/plans" element={<Plans />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

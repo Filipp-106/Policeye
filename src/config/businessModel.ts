@@ -53,7 +53,7 @@ export const businessModel = {
         'Recommendations signed off by a licensed advisor',
         'No system access',
       ],
-      targetCompanySize: 'Any size, privacy-first start',
+      targetCompanySize: 'any size, privacy-first start',
     },
     {
       id: 'monitor',
