@@ -25,7 +25,7 @@ Student project, HSG FinTech Certificate.
 | 05 Monitor | Early warning | Alerts feed, watched indicators, **Simulate change** button for the live demo |
 | 06 Report | Risk report | One click creates a printable report, export to PDF via the browser. Two report types: **self-assessment** (signed by the company, every plan) or **advisor-reviewed** (Monitor + Advisor). High-exposure warnings in the analysis, values to confirm, the client's branding, report ID and QR code |
 | – | Verify (`#/verify/<report ID>`) | The page the QR code on a final report opens: "Report PE-2026-0142 is authentic", who reviewed and signed it, when, and the fingerprint |
-| – | Plans & pricing | Plans, current plan, upgrade path, what Policeye earns per client |
+| – | Plans & pricing | Plans, current plan, upgrade path, a small insurance commission disclosure |
 
 Every CHF figure is underlined: **click it to see how it was calculated** (formula, inputs and where each input comes from).
 

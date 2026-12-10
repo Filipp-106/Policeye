@@ -136,49 +136,25 @@ export function Plans() {
           </p>
         </Card>
 
-        {/* Transparency, kept visible but quiet: secondary to the plans and the upgrade path */}
-        <Card tone="canvas" className="self-start p-5">
-          <div className="mb-2 flex items-center gap-2 text-[12px] font-semibold text-body">
-            <Eye className="h-3.5 w-3.5 text-muted" /> What Policeye earns from you
+        {/* Commission disclosure only: small and quiet, no subscription, no "what we earn" framing */}
+        <Card tone="canvas" className="self-start p-4">
+          <div className="flex items-center gap-2 text-[12px] font-semibold text-body">
+            <Eye className="h-3.5 w-3.5 text-muted" /> Insurance commission
           </div>
-          <div className="text-[12px] text-muted">
-            Year 1, plan “{e.plan.name}”, with the insurance proposal for {company.name}.
-          </div>
-          <table className="num mt-3 w-full text-[13px] text-body">
-            <tbody>
-              <tr className="border-b border-line">
-                <td className="py-1.5">Subscription</td>
-                <td className="py-1.5 text-right">
-                  <FigureValue figure={e.subscription} />
-                </td>
-              </tr>
-              <tr className="border-b border-line">
-                <td className="py-1.5">
-                  Commission ({commissionRateLabel()} of {chf(e.premiums)} premiums)
-                  <div className="text-[11px] text-muted">Paid by the insurers, included in the premium</div>
-                </td>
-                <td className="py-1.5 text-right align-top">
-                  <FigureValue figure={e.commission} />
-                </td>
-              </tr>
-              {bm.commissionOffsetsSubscription && (
-                <tr className="border-b border-line">
-                  <td className="py-1.5">Commission credited against your subscription</td>
-                  <td className="py-1.5 text-right">– {chf(e.credit)}</td>
-                </tr>
-              )}
-              <tr>
-                <td className="pt-2 font-semibold text-navy">Policeye earns per year</td>
-                <td className="pt-2 text-right font-semibold text-navy">
-                  <FigureValue figure={e.total} />
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          <p className="mt-3 text-[11px] text-muted">
-            Full transparency: every quote shows our commission. You pay the subscription{bm.commissionOffsetsSubscription ? ' minus the commission credit' : ''}; the
-            commission is never added on top of the premium.
-          </p>
+          {bm.commissionEnabled ? (
+            <p className="mt-1 text-[12px] leading-relaxed text-muted">
+              Insurers pay Policeye a commission of {commissionRateLabel()} of the premium, shown on every quote.
+              {e.premiums > 0 && (
+                <>
+                  {' '}
+                  On the proposed policies ({chf(e.premiums)} premiums a year) that is <FigureValue figure={e.commission} className="text-body" /> a year.
+                </>
+              )}{' '}
+              It is included in the premium, never added on top.
+            </p>
+          ) : (
+            <p className="mt-1 text-[12px] leading-relaxed text-muted">No commission on insurance: every quote is shown net of commission.</p>
+          )}
         </Card>
       </section>
 
