@@ -60,7 +60,7 @@ export function Plans() {
               <div className="mt-1.5 min-h-[20px] text-[12px] text-muted">
                 {p.oneOff
                   ? p.freeRiskChecks
-                    ? `${p.freeRiskChecks} free risk checks · any number of documents per check`
+                    ? `${p.freeRiskChecks} free risk checks`
                     : 'One-off check'
                   : !bm.subscriptionEnabled
                     ? 'Funded by the disclosed commission'

@@ -58,7 +58,7 @@ export const businessModel = {
       id: 'getToKnow',
       name: 'Get to know',
       monthlyPriceCHF: 0,
-      tagline: 'One-off risk check from the documents you choose',
+      tagline: 'Free risk check from the documents you choose',
       oneOff: true,
       includesMonitoring: false,
       features: [
