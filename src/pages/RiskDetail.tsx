@@ -22,6 +22,7 @@ const TYPE_LABEL: Record<TreatmentType, string> = {
   control: 'Internal control',
   transfer: 'Transfer',
   combined: 'Mitigate + transfer',
+  update: 'Update',
 }
 
 export function RiskDetail() {

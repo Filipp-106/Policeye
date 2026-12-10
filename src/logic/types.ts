@@ -44,7 +44,8 @@ export interface Figure {
 
 export type Severity = 'high' | 'medium' | 'low'
 
-export type TreatmentType = 'accept' | 'mitigate' | 'control' | 'transfer' | 'combined'
+/** 'update' = fix an outdated declaration or policy (e.g. report new employees to the insurer). */
+export type TreatmentType = 'accept' | 'mitigate' | 'control' | 'transfer' | 'combined' | 'update'
 
 export interface TreatmentOption {
   id: string

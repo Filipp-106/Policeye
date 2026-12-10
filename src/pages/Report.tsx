@@ -31,6 +31,7 @@ const TYPE: Record<TreatmentType, string> = {
   control: 'Internal control',
   transfer: 'Transfer',
   combined: 'Mitigate + transfer',
+  update: 'Update',
 }
 
 /** Sign-off keys of every recommendation and insurance proposal in the report (the same keys the app uses). */

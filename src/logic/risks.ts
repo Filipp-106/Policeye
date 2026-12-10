@@ -694,7 +694,7 @@ export function assessPayroll(ctx: DataContext): Risk {
       acceptOption(uEal, uSevere),
       {
         id: 'updateDeclaration',
-        type: 'transfer',
+        type: 'update',
         label: 'Update the payroll declaration',
         description: `Report ${uninsured} new ${uninsured === 1 ? 'employee' : 'employees'} and the new payroll to the KTG insurer and Suva now.`,
         annualCost: figure(fixCost, 'Payroll gap × KTG premium rate (the UVG premium is owed by law anyway)', `${chf(gap)} × ${pct(m.ktgPremiumRate, 1)}`, [
