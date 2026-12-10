@@ -124,24 +124,60 @@
   }
 }
 
-/* Risk report: browser print -> PDF */
+/*
+ * Risk report: browser print -> PDF (A4 portrait).
+ * - Page 1 is the cover; every other page repeats the client's header (logo + company name)
+ *   and footer (footer text, "Prepared with Policeye", report ID) via the frame table's thead/tfoot.
+ * - Until the report is final, a diagonal draft watermark is fixed on every page.
+ * - The app UI (navigation, buttons, branding panel) is hidden with print:hidden.
+ */
 @media print {
   @page {
-    size: A4;
-    margin: 14mm 14mm 16mm;
+    size: A4 portrait;
+    margin: 14mm 16mm 12mm;
   }
   html,
   body {
     background: #ffffff;
   }
+  /* Entry animations would make fixed elements (watermark) position relative to the animated box */
+  .animate-fade-in {
+    animation: none !important;
+  }
   .report {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-  .report table {
-    page-break-inside: auto;
+  .report-cover {
+    break-after: page;
+  }
+  /* The frame table may break across pages; tables, signature blocks and boxes inside it may not */
+  .report-frame {
+    break-inside: auto;
+  }
+  .report-table,
+  .report-keep {
+    break-inside: avoid;
   }
   .report tr {
-    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+  .report-watermark-print {
+    display: flex !important;
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .report-watermark-print span {
+    transform: rotate(-35deg);
+    font-family: "DM Sans", Arial, sans-serif;
+    font-size: 46pt;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+    color: rgba(22, 34, 63, 0.08);
   }
 }

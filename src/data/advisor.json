@@ -1,5 +1,7 @@
 {
   "_comment": "Fictitious licensed advisor who signs off recommendations.",
   "name": "Sandra Keller",
-  "title": "FINMA-registered intermediary"
+  "title": "FINMA-registered intermediary",
+  "reportTitle": "FINMA-registered insurance intermediary",
+  "registerNumber": "FINMA reg. no. 00000 (placeholder)"
 }

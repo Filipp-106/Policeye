@@ -42,6 +42,64 @@ export interface SignOff {
   at: string
 }
 
+/* ------------------------------------------------ Branded & signed report */
+
+/** Who the client passes the report on to. Only changes the "Prepared for" line on the cover. */
+export type RecipientId = 'board' | 'bank' | 'insurer' | 'auditor' | 'customer'
+
+export type ReportFontId = 'dmSans' | 'inter' | 'lato' | 'sourceSerif' | 'merriweather'
+
+/** The client's corporate design for the risk report. Saved in its own localStorage key. */
+export interface Branding {
+  companyName: string
+  /** Free text, one line per address line. */
+  address: string
+  /** PNG, JPG or SVG as data URL; null = Policeye wordmark. */
+  logoDataUrl: string | null
+  /** Hex, e.g. "#16223F" */
+  primaryColor: string
+  secondaryColor: string
+  font: ReportFontId
+  /** Optional, e.g. registered office and UID number. */
+  footerText: string
+}
+
+/** Draft → Reviewed by advisor → Signed by company → Final */
+export type ReportStatus = 'draft' | 'reviewed' | 'signed' | 'final'
+
+/** A simulated signature: typed name, timestamp and the signature image. */
+export interface Signature {
+  name: string
+  role: string
+  /** Advisor only: FINMA register number (placeholder in the prototype). */
+  registerNumber?: string
+  /** ISO timestamp */
+  at: string
+  method: 'drawn' | 'typed'
+  /** PNG data URL */
+  imageDataUrl: string
+}
+
+export interface ReportWorkflow {
+  status: ReportStatus
+  /** Starts at 1; goes up when a final report is sent back to Draft. */
+  version: number
+  recipient: RecipientId
+  /** Report content at the first signature. If the content changes, the report goes back to Draft. */
+  contentKey: string | null
+  advisor: Signature | null
+  management: Signature | null
+  /** Assigned when the report first becomes final, e.g. "PE-2026-0142". Kept for later versions. */
+  reportId: string | null
+  finalizedAt: string | null
+  /** SHA-256 (hex) of the final report content and signatures. */
+  fingerprint: string | null
+  /** Why the report went back to Draft (shown until the next signature). */
+  resetReason: string | null
+  /** The last final version that was withdrawn because the data changed (for the verify page). */
+  withdrawn: { version: number; finalizedAt: string; withdrawnAt: string; fingerprint: string | null } | null
+}
+
 export interface DemoState {
   version: number
   mode: Mode
@@ -59,4 +117,8 @@ export interface DemoState {
   reportGeneratedAt: string | null
   lastRiskId: string | null
   seenAlertIds: string[]
+  /** Demo mode: all plan features unlocked (switch in the Demo mode menu). */
+  featuresUnlocked: boolean
+  /** Review and signature workflow of the risk report. */
+  report: ReportWorkflow
 }

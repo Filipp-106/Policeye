@@ -1,0 +1,126 @@
+import { ArrowRight, BadgeCheck, Check, ExternalLink, Loader2, Lock, PenLine, RotateCcw, Stamp } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { RECIPIENTS } from '../../data/brandingPresets'
+import { REPORT_STATUSES, statusIndex } from '../../logic/reportWorkflow'
+import { useDemo } from '../../state/DemoState'
+import type { RecipientId } from '../../types'
+import { Button, Card, cx } from '../ui'
+import type { ReportLook } from './look'
+
+/**
+ * Above the report, never printed: who the report is for, the review status (Draft → Final) and the next action.
+ */
+export function WorkflowBar({
+  look,
+  onAdvisor,
+  onManagement,
+  onFinalize,
+  finalizing,
+  finalizeError,
+}: {
+  look: ReportLook
+  onAdvisor: () => void
+  onManagement: () => void
+  onFinalize: () => void
+  finalizing: boolean
+  finalizeError: string | null
+}) {
+  const { state, setRecipient } = useDemo()
+  const r = state.report
+  const signing = look.access.enabled
+  const current = statusIndex(r.status)
+
+  return (
+    <div className="mb-6 space-y-3 print:hidden">
+      {signing && r.status === 'draft' && r.resetReason && (
+        <div className="flex items-start gap-2 bg-medium-bg px-4 py-3 text-[13px] text-medium">
+          <RotateCcw className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>
+            <b>Back to draft{r.version > 1 ? `, now version ${r.version}` : ''}.</b> {r.resetReason} The advisor and the company need to sign again.
+          </span>
+        </div>
+      )}
+
+      <Card className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 p-4">
+        {signing ? (
+          <ol className="flex flex-wrap items-center gap-x-2 gap-y-2" aria-label="Report status">
+            {REPORT_STATUSES.map((s, i) => {
+              const done = i < current || r.status === 'final'
+              const here = i === current
+              return (
+                <li key={s.id} className="flex items-center gap-2">
+                  {i > 0 && <span className={cx('h-px w-5', i <= current ? 'bg-accent' : 'bg-line')} aria-hidden />}
+                  <span
+                    className={cx(
+                      'flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold',
+                      done ? 'bg-accent text-white' : here ? 'bg-navy text-white' : 'border border-line bg-white text-muted',
+                    )}
+                  >
+                    {done ? <Check className="h-3.5 w-3.5" /> : i + 1}
+                  </span>
+                  <span className={cx('text-[13px]', here ? 'font-bold text-navy' : done ? 'text-navy' : 'text-muted')} aria-current={here ? 'step' : undefined}>
+                    {s.label}
+                  </span>
+                </li>
+              )
+            })}
+          </ol>
+        ) : (
+          <div className="flex max-w-[620px] items-start gap-3 text-[13px] text-body">
+            <Lock className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+            <span>
+              <b className="text-navy">Branded & signed report:</b> your logo, colours and font, advisor review and company signature. Included in {look.access.includedIn}.{' '}
+              <Link to="/plans" className="font-semibold text-accent hover:text-navy">
+                See plans <ArrowRight className="inline h-3.5 w-3.5" />
+              </Link>
+            </span>
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="flex items-center gap-2 text-[13px] text-body">
+            Prepared for
+            <select
+              value={r.recipient}
+              onChange={(e) => setRecipient(e.target.value as RecipientId)}
+              className="h-9 rounded-[2px] border border-line bg-white px-2 text-[13px] font-semibold text-navy focus:border-accent focus:outline-none"
+            >
+              {RECIPIENTS.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {signing && r.status === 'draft' && (
+            <Button variant="navy" onClick={onAdvisor}>
+              <BadgeCheck className="h-4 w-4" /> Advisor review
+            </Button>
+          )}
+          {signing && r.status === 'reviewed' && (
+            <Button variant="navy" onClick={onManagement}>
+              <PenLine className="h-4 w-4" /> Company signature
+            </Button>
+          )}
+          {signing && r.status === 'signed' && (
+            <Button onClick={onFinalize} disabled={finalizing}>
+              {finalizing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Stamp className="h-4 w-4" />} Issue final report
+            </Button>
+          )}
+          {signing && r.status === 'final' && r.reportId && (
+            <Link
+              to={`/verify/${r.reportId}`}
+              className="inline-flex h-10 items-center gap-2 rounded-[2px] border border-line bg-white px-4 text-[14px] font-semibold text-navy hover:border-accent hover:text-accent"
+            >
+              <ExternalLink className="h-4 w-4" /> Open verify page
+            </Link>
+          )}
+        </div>
+      </Card>
+      {finalizeError && <p className="text-[12px] font-semibold text-high">{finalizeError}</p>}
+      {signing && r.status !== 'draft' && (
+        <p className="text-[12px] text-muted">Changing the recipient or any data in the report sends it back to Draft. Branding changes only the look and keeps the signatures.</p>
+      )}
+    </div>
+  )
+}

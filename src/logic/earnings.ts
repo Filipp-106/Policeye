@@ -36,6 +36,37 @@ export function getPlan(planId: string): Plan {
   return businessModel.plans.find((p) => p.id === planId) ?? businessModel.plans[0]
 }
 
+export type PlanFeatureId = (typeof businessModel.planFeatures)[number]['id']
+
+/** True if the plan includes the feature (see planFeatures in the business model). */
+export function planIncludes(planId: string, featureId: PlanFeatureId): boolean {
+  return businessModel.planFeatures.some((f) => f.id === featureId && f.includedInPlans.includes(planId))
+}
+
+/** The plan's feature list plus the plan features it includes, for the plans screen. */
+export function planFeatureList(plan: Plan): string[] {
+  return [...plan.features, ...businessModel.planFeatures.filter((f) => f.includedInPlans.includes(plan.id)).map((f) => f.label)]
+}
+
+/** Names of the plans that include a feature, e.g. "Monitor + Advisor". */
+export function plansIncluding(featureId: PlanFeatureId): string {
+  const ids = businessModel.planFeatures.find((f) => f.id === featureId)?.includedInPlans ?? []
+  return businessModel.plans.filter((p) => ids.includes(p.id)).map((p) => p.name).join(' or ')
+}
+
+export interface FeatureAccess {
+  enabled: boolean
+  /** Enabled only because demo mode unlocks all features. */
+  viaDemo: boolean
+  includedIn: string
+}
+
+/** Can the client use the feature: included in the current plan, or unlocked in demo mode. */
+export function featureAccess(planId: string, featuresUnlocked: boolean, featureId: PlanFeatureId): FeatureAccess {
+  const included = planIncludes(planId, featureId)
+  return { enabled: included || featuresUnlocked, viaDemo: !included && featuresUnlocked, includedIn: plansIncluding(featureId) }
+}
+
 /** Size multiplier for the monthly price (1 if size pricing is off). */
 export function sizeMultiplier(headcount: number): { multiplier: number; band: string | null } {
   const sp = businessModel.sizePricing

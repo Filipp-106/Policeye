@@ -1,16 +1,24 @@
-import { BadgeCheck, Clock, FileText, Loader2, Printer, RefreshCw, Sparkles } from 'lucide-react'
+import { BadgeCheck, Clock, FileText, Loader2, Palette, Printer, RefreshCw, Sparkles } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { NoDataYet } from '../components/NoDataYet'
-import { Button, Card, PageHeader, Wordmark, cx } from '../components/ui'
+import { BrandingPanel, type CoverInfo } from '../components/report/BrandingPanel'
+import { BrandLogo, DraftWatermark, ReportFooterLine, reportIdLabel, themeStyle, useReportFont, useReportLook, type ReportLook } from '../components/report/look'
+import { ReportCover } from '../components/report/ReportCover'
+import { ReviewSection } from '../components/report/ReviewSection'
+import { SignatureModal, type SignerKind } from '../components/report/SignatureModal'
+import { WorkflowBar } from '../components/report/WorkflowBar'
+import { Button, Card, PageHeader, cx } from '../components/ui'
 import { businessModel } from '../config/businessModel'
 import { riskModel } from '../config/riskModel'
 import { advisor, company } from '../data'
 import { commissionRateLabel, earningsFor, proposal } from '../logic/earnings'
 import { chf, formatDate, formatDateTime, pct } from '../logic/format'
+import { fingerprintPayload, makeReportId, reportContentKey, sha256Hex } from '../logic/reportWorkflow'
 import type { Assessment, TreatmentType } from '../logic/types'
 import { ai } from '../services/ai'
 import { useDemo } from '../state/DemoState'
 import { useAssessment } from '../state/useAssessment'
+import type { Signature } from '../types'
 import { quoteSignOffKey } from './Price'
 
 const TYPE: Record<TreatmentType, string> = {
@@ -21,12 +29,57 @@ const TYPE: Record<TreatmentType, string> = {
   combined: 'Mitigate + transfer',
 }
 
+/** Sign-off keys of every recommendation and insurance proposal in the report (the same keys the app uses). */
+function recommendationKeys(a: Assessment): string[] {
+  return [...a.risks.map((r) => r.id), ...proposal(a).map((p) => quoteSignOffKey(p.line, p.quote.id))]
+}
+
 export function Report() {
-  const { state, generateReport } = useDemo()
+  const { state, generateReport, reviewReport, signReport, finalizeReport } = useDemo()
   const a = useAssessment()
+  const look = useReportLook()
+  useReportFont(look.font)
   const [generating, setGenerating] = useState(false)
+  const [brandingOpen, setBrandingOpen] = useState(false)
+  const [signer, setSigner] = useState<SignerKind | null>(null)
+  const [finalizing, setFinalizing] = useState(false)
+  const [finalizeError, setFinalizeError] = useState<string | null>(null)
 
   if (!a) return <NoDataYet step="06" label="Report" />
+
+  const docCount = state.uploadedFiles.length || 3
+  const cover: CoverInfo | null = state.reportGeneratedAt
+    ? {
+        report: state.report,
+        generatedAt: state.reportGeneratedAt,
+        companyLine: `${company.industryLabel} · NOGA ${company.noga} · ${a.headcount} employees · ${company.city}`,
+        basis: a.mode === 'connected' ? 'bexio, payroll (Swissdec), Microsoft 365 and policies' : `${docCount} uploaded documents and benchmark estimates`,
+      }
+    : null
+  const keys = recommendationKeys(a)
+  const recommendations = { total: keys.length, signed: keys.filter((k) => state.signOffs[k]).length }
+
+  const onSign = (signature: Signature) => {
+    if (signer === 'advisor') reviewReport(signature, reportContentKey(a, state), keys, advisor.title)
+    else signReport(signature)
+    setSigner(null)
+  }
+
+  const finalize = async () => {
+    setFinalizing(true)
+    setFinalizeError(null)
+    const now = new Date()
+    const reportId = state.report.reportId ?? makeReportId(now)
+    const finalizedAt = now.toISOString()
+    let fingerprint: string | null = null
+    try {
+      fingerprint = await sha256Hex(fingerprintPayload(state.report, reportId, finalizedAt))
+    } catch {
+      setFinalizeError('The fingerprint needs a secure connection (https or localhost). The report was issued without one.')
+    }
+    finalizeReport(reportId, finalizedAt, fingerprint)
+    setFinalizing(false)
+  }
 
   const run = () => {
     setGenerating(true)
@@ -47,6 +100,11 @@ export function Report() {
           actions={
             state.reportGeneratedAt && !generating ? (
               <>
+                {look.access.enabled && (
+                  <Button variant="secondary" onClick={() => setBrandingOpen(true)}>
+                    <Palette className="h-4 w-4" /> Report branding
+                  </Button>
+                )}
                 <Button variant="secondary" onClick={run}>
                   <RefreshCw className="h-4 w-4" /> Regenerate
                 </Button>
@@ -81,42 +139,101 @@ export function Report() {
           </Button>
         </Card>
       ) : (
-        <ReportDocument a={a} generatedAt={state.reportGeneratedAt} />
+        cover && (
+          <>
+            <WorkflowBar
+              look={look}
+              onAdvisor={() => setSigner('advisor')}
+              onManagement={() => setSigner('management')}
+              onFinalize={finalize}
+              finalizing={finalizing}
+              finalizeError={finalizeError}
+            />
+            <ReportDocument
+              a={a}
+              look={look}
+              cover={cover}
+              review={
+                look.access.enabled ? (
+                  <ReviewSection
+                    look={look}
+                    report={state.report}
+                    generatedAt={cover.generatedAt}
+                    basis={cover.basis}
+                    companyName={look.branding.companyName}
+                    recommendations={recommendations}
+                    onAdvisor={() => setSigner('advisor')}
+                    onManagement={() => setSigner('management')}
+                    onFinalize={finalize}
+                    finalizing={finalizing}
+                  />
+                ) : null
+              }
+            />
+          </>
+        )
       )}
+
+      {brandingOpen && cover && <BrandingPanel look={look} cover={cover} onClose={() => setBrandingOpen(false)} />}
+      {signer && <SignatureModal kind={signer} onCancel={() => setSigner(null)} onSign={onSign} />}
     </div>
   )
 }
 
-function ReportDocument({ a, generatedAt }: { a: Assessment; generatedAt: string }) {
+function ReportDocument({ a, look, cover, review }: { a: Assessment; look: ReportLook; cover: CoverInfo; review: ReactNode }) {
   const { state } = useDemo()
+  const { branding, theme, font, access } = look
+  const generatedAt = cover.generatedAt
   const t = a.totals
   const props = proposal(a)
   const e = earningsFor(state.currentPlan === 'none' ? 'monitor' : state.currentPlan, a.headcount, props)
   const docCount = state.uploadedFiles.length || 3
   const summary = ai.summarize(a, docCount)
+  const idLabel = reportIdLabel(state.report, access.enabled, generatedAt)
+  const watermark = access.enabled && state.report.status !== 'final'
   const measures = a.risks.map((r) => ({ risk: r, option: r.options.find((o) => o.id === r.recommendedOptionId)! }))
   const signed = measures.filter((m) => state.signOffs[m.risk.id]).length
   const g = riskModel.general
 
   return (
-    <article className="report mx-auto max-w-[880px] border border-line bg-white px-12 py-10 text-[13px] text-body print:max-w-none print:border-0 print:p-0">
-      <header className="flex items-start justify-between border-b-2 border-navy pb-5">
-        <div>
-          <Wordmark className="text-[26px]" />
-          <div className="mt-1 text-[11px] text-muted">AI risk monitor for Swiss SMEs · See the gap before it costs.</div>
-        </div>
-        <div className="text-right text-[12px]">
-          <div className="label-caps">Risk report</div>
-          <div className="mt-1 text-[16px] font-bold text-navy">{company.name}</div>
-          <div>
-            {company.city} · {company.industryLabel} · NOGA {company.noga} · {a.headcount} employees
-          </div>
-          <div className="text-muted">Generated {formatDateTime(generatedAt)}</div>
-        </div>
-      </header>
+    // On narrow screens the document scrolls sideways inside this frame instead of widening the page
+    <div className="overflow-x-auto print:overflow-visible">
+    <article
+      className="report relative mx-auto max-w-[880px] min-w-[600px] border border-line bg-white px-6 py-8 text-[13px] text-body sm:px-12 sm:py-10 print:max-w-none print:min-w-0 print:border-0 print:p-0"
+      style={themeStyle(theme, font)}
+    >
+      {watermark && <DraftWatermark />}
+      <ReportCover look={look} {...cover} />
+      <div className="-mx-6 my-10 border-t border-dashed border-line sm:-mx-12 print:hidden" aria-hidden />
 
+      <table className="report-frame w-full">
+        <thead className="hidden print:table-header-group">
+          <tr>
+            <td className="p-0">
+              <div className="mb-2 flex items-center justify-between gap-4 border-b-[1.5px] border-(--r-primary) pb-2">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <span className="shrink-0">
+                    <BrandLogo branding={branding} size="header" />
+                  </span>
+                  <span className="min-w-0 truncate text-[12px] font-bold text-(--r-ink)">{branding.companyName}</span>
+                </div>
+                <div className="text-[10px] whitespace-nowrap text-muted">Risk report · generated {formatDateTime(generatedAt)}</div>
+              </div>
+            </td>
+          </tr>
+        </thead>
+        <tfoot className="hidden print:table-footer-group">
+          <tr>
+            <td className="p-0">
+              <ReportFooterLine branding={branding} idLabel={idLabel} className="mt-6" />
+            </td>
+          </tr>
+        </tfoot>
+        <tbody>
+          <tr>
+            <td className="p-0 align-top">
       <ReportSection title="1. Summary">
-        <p className="text-[14px] leading-relaxed text-navy">{summary}</p>
+        <p className="text-[14px] leading-relaxed text-(--r-ink)">{summary}</p>
         <div className="mt-4 grid grid-cols-4 gap-3">
           <Kpi label="Uncovered exposure" value={chf(t.uncoveredExposure.value)} dark />
           <Kpi label="Total risk exposure" value={chf(t.exposure.value)} />
@@ -136,7 +253,7 @@ function ReportDocument({ a, generatedAt }: { a: Assessment; generatedAt: string
           rows={a.risks.map((r, i) => [
             i + 1,
             <span key="n">
-              <span className="font-semibold text-navy">{r.name}</span>
+              <span className="font-semibold text-(--r-ink)">{r.name}</span>
               <span className="block text-[11px] text-muted">{r.headline}</span>
             </span>,
             <span key="s" className={cx('font-semibold capitalize', `text-${r.severity}`)}>
@@ -144,7 +261,7 @@ function ReportDocument({ a, generatedAt }: { a: Assessment; generatedAt: string
             </span>,
             chf(r.eal.value),
             chf(r.severe.value),
-            <b key="u" className="text-navy">
+            <b key="u" className="text-(--r-ink)">
               {chf(r.uncoveredSevere.value)}
             </b>,
           ])}
@@ -159,7 +276,7 @@ function ReportDocument({ a, generatedAt }: { a: Assessment; generatedAt: string
           rows={measures.map(({ risk, option }) => {
             const s = state.signOffs[risk.id]
             return [
-              <span key="r" className="font-semibold text-navy">
+              <span key="r" className="font-semibold text-(--r-ink)">
                 {risk.name}
               </span>,
               <span key="m">
@@ -192,14 +309,14 @@ function ReportDocument({ a, generatedAt }: { a: Assessment; generatedAt: string
             const q = p.quote
             const s = state.signOffs[quoteSignOffKey(p.line, q.id)]
             return [
-              <span key="c" className="font-semibold text-navy">
+              <span key="c" className="font-semibold text-(--r-ink)">
                 {p.label}
                 <span className="block text-[11px] font-normal text-muted">{s ? `Signed off by ${s.advisorName}` : 'Pending advisor review'}</span>
               </span>,
               q.insurer,
               chf(q.sumInsured),
               q.waitingDays !== null ? `${q.waitingDays} d waiting` : chf(q.deductible ?? 0),
-              <b key="p" className="text-navy">
+              <b key="p" className="text-(--r-ink)">
                 {chf(q.premium.value)}
               </b>,
               <span key="b" className={q.aboveBand ? 'font-semibold text-high' : ''}>
@@ -247,20 +364,29 @@ function ReportDocument({ a, generatedAt }: { a: Assessment; generatedAt: string
         </ul>
       </ReportSection>
 
-      <footer className="mt-8 border-t border-line pt-4 text-[11px] leading-relaxed text-muted">
-        <b className="text-navy">Disclaimer.</b> This report was generated by the Policeye prototype with simulated data and simulated AI. It is not insurance or
+      {review}
+
+      <footer className="report-keep mt-8 border-t border-line pt-4 text-[11px] leading-relaxed text-muted">
+        <b className="text-(--r-ink)">Disclaimer.</b> This report was generated by the Policeye prototype with simulated data and simulated AI. It is not insurance or
         legal advice. Figures are estimates based on fixed rules; actual losses and premiums may differ. Recommendations become final only after sign-off by a licensed
         advisor ({advisor.name}, {advisor.title}). Production setup: data and AI hosted in Switzerland.
         <div className="mt-2">Prototype · simulated data and AI · {company.name} is a fictitious company.</div>
       </footer>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <ReportFooterLine branding={branding} idLabel={idLabel} className="mt-8 print:hidden" />
     </article>
+    </div>
   )
 }
 
 function ReportSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mt-7 break-inside-avoid-page">
-      <h2 className="mb-3 text-[15px] font-bold text-navy">{title}</h2>
+      <h2 className="mb-3 text-[15px] font-bold text-(--r-ink)">{title}</h2>
       {children}
     </section>
   )
@@ -268,8 +394,8 @@ function ReportSection({ title, children }: { title: string; children: ReactNode
 
 function Kpi({ label, value, dark }: { label: string; value: string; dark?: boolean }) {
   return (
-    <div className={cx('p-3', dark ? 'bg-navy text-white' : 'bg-card text-navy')}>
-      <div className={cx('text-[10px] font-semibold tracking-[0.12em] uppercase', dark ? 'text-sky' : 'text-accent')}>{label}</div>
+    <div className={cx('p-3', dark ? 'bg-(--r-primary) text-(--r-on-primary)' : 'bg-(--r-tint) text-(--r-ink)')}>
+      <div className={cx('text-[10px] font-semibold tracking-[0.12em] uppercase', dark ? 'opacity-80' : 'text-(--r-accent-ink)')}>{label}</div>
       <div className="mt-1 text-[18px] font-bold">{value}</div>
     </div>
   )
@@ -277,9 +403,9 @@ function Kpi({ label, value, dark }: { label: string; value: string; dark?: bool
 
 function Table({ head, rows, foot, right = [] }: { head: ReactNode[]; rows: ReactNode[][]; foot?: ReactNode[]; right?: number[] }) {
   return (
-    <table className="num w-full border-collapse text-[12px]">
+    <table className="report-table num w-full border-collapse text-[12px]">
       <thead>
-        <tr className="border-b border-navy text-left text-[10.5px] text-muted">
+        <tr className="border-b border-(--r-primary) text-left text-[10.5px] text-muted">
           {head.map((h, i) => (
             <th key={i} className={cx('py-1.5 pr-2 font-semibold', right.includes(i) && 'text-right')}>
               {h}
@@ -300,7 +426,7 @@ function Table({ head, rows, foot, right = [] }: { head: ReactNode[]; rows: Reac
       </tbody>
       {foot && (
         <tfoot>
-          <tr className="border-t border-navy font-bold text-navy">
+          <tr className="border-t border-(--r-primary) font-bold text-(--r-ink)">
             {foot.map((c, i) => (
               <td key={i} className={cx('py-1.5 pr-2', right.includes(i) && 'text-right whitespace-nowrap')}>
                 {c}

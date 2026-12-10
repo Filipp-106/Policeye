@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="104" viewBox="0 0 480 104" role="img" aria-label="Holzbau Brunner (fictitious logo)">
+  <!-- Fictitious logo for the demo company Holzbau Brunner GmbH. Not a real brand. -->
+  <!-- Mark: a timber roof truss -->
+  <g transform="translate(4 10)">
+    <path d="M6 64 L46 22 L86 64" fill="none" stroke="#D9A35B" stroke-width="11" stroke-linejoin="miter" stroke-linecap="butt"/>
+    <rect x="25" y="45" width="42" height="8" fill="#D9A35B"/>
+    <rect x="42" y="30" width="8" height="40" fill="#D9A35B"/>
+    <rect x="0" y="70" width="92" height="12" fill="#23432F"/>
+  </g>
+  <text x="114" y="56" font-family="Georgia, 'Times New Roman', serif" font-size="36" font-weight="700" fill="#23432F" letter-spacing="0.5">Holzbau Brunner</text>
+  <text x="116" y="84" font-family="Georgia, 'Times New Roman', serif" font-size="15" fill="#8A6A3B" letter-spacing="2.4">JOINERY · CARPENTRY · WINTERTHUR</text>
+</svg>

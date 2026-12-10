@@ -30,6 +30,15 @@ export interface Plan {
   targetCompanySize: string
 }
 
+/** A feature that only some plans include. Listed on the plans screen under the plans that include it. */
+export interface PlanFeature {
+  id: string
+  /** Shown in the plan's feature list. */
+  label: string
+  /** Plan ids that include the feature. Other plans get the basic version. */
+  includedInPlans: string[]
+}
+
 export interface SizeBand {
   label: string
   minEmployees: number
@@ -87,6 +96,20 @@ export const businessModel = {
       targetCompanySize: '10–49 employees',
     },
   ] satisfies Plan[],
+
+  /**
+   * Features that only some plans include.
+   * "Branded & signed report": the client's logo, colours and font on the risk report, plus advisor review,
+   * company signature, report ID, fingerprint and QR code. In other plans the report uses the Policeye design
+   * and shows an upgrade hint. The Demo mode menu can unlock all features for presentations.
+   */
+  planFeatures: [
+    {
+      id: 'brandedSignedReport',
+      label: 'Branded & signed report',
+      includedInPlans: ['monitorAdvisor'],
+    },
+  ] satisfies PlanFeature[],
 
   /** Optional price by company size. If enabled, monthly prices are multiplied by the band's multiplier. */
   sizePricing: {

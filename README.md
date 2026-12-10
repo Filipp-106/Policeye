@@ -23,7 +23,8 @@ Student project, HSG FinTech Certificate.
 | 03 Treat | Risk detail | Why the risk was flagged, the AI explanation, the full calculation, treatment options compared, advisor sign-off |
 | 04 Price | Insurance comparison | 3 quotes per line (Insurer A/B/C), fair-price benchmark band, coverage score, disclosed commission, advisor sign-off |
 | 05 Monitor | Early warning | Alerts feed, watched indicators, **Simulate change** button for the live demo |
-| 06 Report | Risk report | One click creates a printable report, export to PDF via the browser |
+| 06 Report | Risk report | One click creates a printable report, export to PDF via the browser. **Branded & signed:** the client's logo, colours and font, a "Prepared for" line, advisor review, company signature, report ID and QR code |
+| – | Verify (`#/verify/<report ID>`) | The page the QR code on a final report opens: "Report PE-2026-0142 is authentic", who reviewed and signed it, when, and the fingerprint |
 | – | Plans & pricing | Plans, current plan, upgrade path, what Policeye earns per client |
 
 Every CHF figure is underlined: **click it to see how it was calculated** (formula, inputs and where each input comes from).
@@ -98,6 +99,7 @@ The repository is public. `.gitignore` excludes `design/` (pitch deck) and `agen
 | `commissionRate` | `0.08` | Commission shown on every quote and in the report |
 | `commissionOffsetsSubscription` | `false` | `true` = commission earned is credited against the subscription |
 | `freeTrialMonths` | `0` | Free months in year 1 |
+| `planFeatures` | "Branded & signed report" in Monitor + Advisor | Features only some plans include. `includedInPlans` lists the plan ids; the plans screen shows the feature under those plans. Other plans get the report in the Policeye design with an upgrade hint |
 
 To match the deck slide "Commission, not subscription", set `subscriptionEnabled: false`.
 
@@ -118,7 +120,34 @@ All values are illustrative placeholders, not actuarial data.
 
 ## Change the demo data
 
-The demo company is in `src/data/` as JSON: `company.json`, `bexio.json` (financials, inventory, payments), `payroll.json`, `it.json`, `policies.json` (4 policies), `quotes.json` (Insurer A/B/C), `alerts.json`, `extraction.json` (what the "AI" reads from the documents), `aiTexts.json` (explanations written as if by the AI, with live figures filled in), `simulatedChange.json` (what "Simulate change" does). The sample documents are in `public/samples/`.
+The demo company is in `src/data/` as JSON: `company.json`, `bexio.json` (financials, inventory, payments), `payroll.json`, `it.json`, `policies.json` (4 policies), `quotes.json` (Insurer A/B/C), `alerts.json`, `extraction.json` (what the "AI" reads from the documents), `aiTexts.json` (explanations written as if by the AI, with live figures filled in), `simulatedChange.json` (what "Simulate change" does). The sample documents are in `public/samples/`. The report branding presets (Policeye default and Holzbau Brunner) are in `src/data/brandingPresets.ts`, the fictitious Brunner logo in `src/assets/`.
+
+---
+
+## Branded & signed risk report
+
+SMEs pass the risk report on to their board, bank, insurer, auditor or large customers. So the report can carry the client's own corporate design, and signatures that confirm a human reviewed it.
+
+**Branding (Report screen → Report branding).** Company name and address, logo (PNG, JPG or SVG), primary and secondary colour, font (DM Sans, Inter, Lato, Source Serif or Merriweather), optional footer text. A live preview of the cover updates while you type. **Holzbau Brunner preset** loads the demo company's fictitious design, and **Reset to Policeye default** goes back. The branding is saved in this browser only, in its own localStorage key.
+
+- The branding applies to the report only (cover, page header and footer, section titles, tiles and tables). The rest of the app keeps the Policeye design.
+- **Readability guard:** if a brand colour has less than 4.5:1 contrast on white (WCAG AA), it is used only for lines and fills. Text automatically gets a darkened version. The Brunner wood colour shows this.
+- A small, fixed **"Prepared with Policeye"** mark always stays in the footer.
+- **Prepared for** (Board of directors, Bank / lender, Insurer, Auditor, Customer / tender) only changes that line on the cover.
+
+**Review and signatures (section 7 of the report).** Status: **Draft → Reviewed by advisor → Signed by company → Final.**
+
+1. **Advisor review:** the licensed advisor confirms a human reviewed the analysis and recommendations (name, FINMA-registered insurance intermediary, register number, date, signature). This also signs off every recommendation and insurance proposal that is still pending in the app, so the app and the report show the same status.
+2. **Management confirmation:** a company officer confirms the data is complete and accurate (name, role, date, signature).
+3. **Issue final report:** the report gets a report ID (PE-2026-0142), a version number, a SHA-256 fingerprint of its content and signatures (Web Crypto API) and a QR code that opens the verify page.
+
+Signing opens a window where the signer types their name and either draws a signature or uses a typed one. Name, time and signature image are stored. Until the report is final, every page shows a light diagonal **"DRAFT – not yet reviewed"** watermark.
+
+**Back to draft.** Any change to the report content after signing sends it back to Draft, and a final report gets a new version: new data (e.g. **Simulate change**), another quote, a different recipient or plan, a regenerated report, or an advisor sign-off undone in the app. Branding changes only the look and keeps the signatures. The verify page then says that the old version is no longer valid.
+
+**PDF.** Export PDF uses the browser's print dialog (A4 portrait, background graphics on). Page 1 is the cover; every other page has the logo and company name in the header and the footer text, "Prepared with Policeye" and report ID in the footer. Tables and signature blocks are never split across pages, and the app's navigation, buttons and panels never appear in the PDF. Tested in Chrome.
+
+**Plans.** The feature is included in Monitor + Advisor (see `planFeatures` above). In other plans, the report uses the Policeye design without signatures and shows an upgrade hint. **Demo mode → Unlock all features** (on by default) unlocks it in every plan for presentations.
 
 ---
 
@@ -130,6 +159,7 @@ The demo company is in `src/data/` as JSON: `company.json`, `bexio.json` (financ
 - **Integrations:** connecting bexio, payroll, Microsoft 365 and policies is simulated with the seed data.
 - **Quotes:** insurers A–D are fictitious, premiums are simulated relative to the benchmark. Exception: carpentry firms are insured with Suva for accident insurance (UVG) by law, so the existing UVG policy names Suva.
 - **Advisor sign-off:** the button simulates the review by a fictitious licensed advisor (Sandra Keller).
+- **Signatures and verification:** signatures are typed or drawn in the browser and stored in localStorage with the name and time. The report ID, fingerprint and verify page also read from localStorage, so the QR code only verifies in the browser that created the report (scanning it with a phone shows "not found on this device"). In production: a **qualified electronic signature (QES) through a Swiss provider** for advisor and company, and a verification service hosted by Policeye. The FINMA register number is a placeholder.
 
 ## Demo mode
 
@@ -137,11 +167,12 @@ Bottom right on every screen: **Demo mode**.
 
 - **Simulate change:** 3 new hires + inventory +40% (same as the button on the Monitor screen)
 - **Jump to fully connected state:** fallback during the live demo, loads everything connected
-- **Reset all data:** clears the demo and goes back to the start page
+- **Unlock all features:** on by default. Makes the branded & signed report available in every plan. Switch it off to show the upgrade hint on the Monitor plan
+- **Reset all data:** clears the demo, including the report branding, and goes back to the start page
 
 ---
 
-## Demo script (about 4 minutes)
+## Demo script (about 5 minutes)
 
 *"From company data to risk report." Numbers are those of the default configuration.*
 
@@ -165,10 +196,17 @@ Bottom right on every screen: **Demo mode**.
 | 2:55 | **Sign off as advisor** | "No recommendation is final until a licensed advisor signs it off." |
 | 3:05 | **Next: early warning** → **Simulate change** | "Policeye keeps watching. Three new hires, and inventory up 40%. Three alerts: six employees without sickness cover, stock only about 36% insured." |
 | 3:30 | **See updated dashboard** | "Uncovered exposure up CHF 24'000, and the stock risk moved from medium to high. The owner knows before the claim, not after." |
-| 3:45 | **06 Report** → **Generate risk report** | "One click: summary, risks in CHF, measures, insurance proposal with disclosed commission, assumptions. Ready for the fiduciary, the bank or the board." Optional: **Export PDF**. |
-| 4:05 | Close | "From company data to risk report in four minutes. See the gap before it costs." |
+| 3:45 | **06 Report** → **Generate risk report** | "One click: summary, risks in CHF, measures, insurance proposal with disclosed commission, assumptions. Ready for the fiduciary, the bank or the board." |
+| 4:00 | **Report branding** → **Holzbau Brunner preset** → **Done** | "But the owner wants to send this to the bank. So it should look like *their* document: their logo, colours and font. Policeye keeps the light wood colour for accents only, so the text stays readable." Set **Prepared for** to *Bank / lender*. |
+| 4:15 | Point at the watermark, then **Advisor review** → tick the box → **Sign** | "Until humans have reviewed it, every page says DRAFT. First our licensed advisor confirms she reviewed the analysis. That also signs off every recommendation in the app." |
+| 4:30 | **Company signature** → **Draw** a signature → tick the box → **Sign** | "Then the managing director confirms the data is complete and accurate." |
+| 4:40 | **Issue final report**, scroll to section 7 | "Final: report ID, version, a fingerprint of the content and a QR code. If any figure changes later, the report goes back to draft with a new version." Optional: **Export PDF**. |
+| 4:50 | **Open verify page** | "The bank scans the QR code: report PE-2026-0142 is authentic, who reviewed and signed it, and when." |
+| 5:00 | Close | "From company data to a signed risk report in five minutes. See the gap before it costs." |
 
 **If something goes wrong:** Demo mode → **Jump to fully connected state**, then continue at 1:35.
+
+**Branding and signatures:** if the **Report branding** button or the signature steps are missing, open **Demo mode** and switch on **Unlock all features**. Open the verify page with the button (or the link under the QR code) on the presenting laptop: verification is simulated in this browser.
 
 **Likely questions:**
 
@@ -189,9 +227,11 @@ src/services/ai.ts       Simulated AI behind one interface
 src/logic/               Risk engine, benchmark, earnings, alerts, Swiss formatting
 src/state/               Demo state (React context + localStorage)
 src/components/          Design system and shared components
-src/pages/               One file per screen
+src/components/report/   Branded & signed report: cover, branding panel, signatures, status bar
+src/assets/              Fictitious Holzbau Brunner logo (branding preset)
+src/pages/               One file per screen (Verify.tsx = QR code verification page)
 .github/workflows/       GitHub Pages deployment
 vite.config.ts           REPO_NAME (repository name for the GitHub Pages path)
 ```
 
-Built with Vite, React, TypeScript, Tailwind CSS, React Router (HashRouter, so refreshing any page works on GitHub Pages), Recharts and lucide-react. Design follows the pitch deck: DM Sans, navy and blue palette, flat and calm.
+Built with Vite, React, TypeScript, Tailwind CSS, React Router (HashRouter, so refreshing any page works on GitHub Pages), Recharts, lucide-react and qrcode.react. Design follows the pitch deck: DM Sans, navy and blue palette, flat and calm.

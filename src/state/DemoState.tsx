@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { alerts as alertData } from '../data'
-import type { DemoState, ExtractedField, LineId, SignOff, SourceId, UploadedFile } from '../types'
+import { POLICEYE_DEFAULT_BRANDING } from '../data/brandingPresets'
+import { backToDraft, createInitialWorkflow } from '../logic/reportWorkflow'
+import type { Branding, DemoState, ExtractedField, LineId, RecipientId, SignOff, Signature, SourceId, UploadedFile } from '../types'
 
 /** Past alerts count as already seen once systems are connected; only new ones get a badge. */
 const BASELINE_ALERT_IDS = alertData.baseline.map((a) => a.id)
@@ -12,6 +14,8 @@ const BASELINE_ALERT_IDS = alertData.baseline.map((a) => a.id)
  */
 
 const STORAGE_KEY = 'policeye-demo-state'
+/** Report branding has its own key, so a large logo can never stop the demo state from being saved. */
+const BRANDING_KEY = 'policeye-report-branding'
 /** Bump when the shape of DemoState changes, so old saved states are ignored. */
 const STATE_VERSION = 1
 
@@ -30,6 +34,8 @@ export function createInitialState(): DemoState {
     reportGeneratedAt: null,
     lastRiskId: null,
     seenAlertIds: [],
+    featuresUnlocked: true,
+    report: createInitialWorkflow(),
   }
 }
 
@@ -40,9 +46,34 @@ function loadState(): DemoState {
     if (!raw) return initial
     const parsed = JSON.parse(raw) as Partial<DemoState>
     if (!parsed || parsed.version !== STATE_VERSION) return initial
-    return { ...initial, ...parsed, connected: { ...initial.connected, ...parsed.connected } }
+    return {
+      ...initial,
+      ...parsed,
+      connected: { ...initial.connected, ...parsed.connected },
+      report: { ...initial.report, ...parsed.report },
+    }
   } catch {
     return initial
+  }
+}
+
+function loadBranding(): Branding {
+  try {
+    const raw = window.localStorage.getItem(BRANDING_KEY)
+    if (!raw) return POLICEYE_DEFAULT_BRANDING
+    return { ...POLICEYE_DEFAULT_BRANDING, ...(JSON.parse(raw) as Partial<Branding>) }
+  } catch {
+    return POLICEYE_DEFAULT_BRANDING
+  }
+}
+
+/** Returns false if the browser could not store the branding (e.g. logo too large for the storage quota). */
+function saveBranding(branding: Branding): boolean {
+  try {
+    window.localStorage.setItem(BRANDING_KEY, JSON.stringify(branding))
+    return true
+  } catch {
+    return false
   }
 }
 
@@ -73,21 +104,43 @@ interface DemoActions {
   markAlertsSeen: (alertIds: string[]) => void
   /** Demo fallback: everything connected, sample documents uploaded. */
   jumpToConnected: (files: UploadedFile[], extraction: ExtractedField[]) => void
+  /** Clears the demo, including the report branding. */
   reset: () => void
+
+  /* Branded & signed report */
+  setFeaturesUnlocked: (unlocked: boolean) => void
+  setBranding: (patch: Partial<Branding>) => void
+  resetBranding: () => void
+  setRecipient: (recipient: RecipientId) => void
+  /** Advisor review: also signs off every recommendation and quote still pending in the app. */
+  reviewReport: (signature: Signature, contentKey: string, signOffKeys: string[], advisorTitle: string) => void
+  signReport: (signature: Signature) => void
+  finalizeReport: (reportId: string, finalizedAt: string, fingerprint: string | null) => void
+  /** Data changed after signing: back to Draft. */
+  invalidateReport: (reason: string) => void
 }
 
 interface DemoContextValue extends DemoActions {
   state: DemoState
+  branding: Branding
+  /** True if the last branding change could not be saved in this browser. */
+  brandingSaveFailed: boolean
 }
 
 const DemoContext = createContext<DemoContextValue | null>(null)
 
 export function DemoStateProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<DemoState>(loadState)
+  const [branding, setBrandingState] = useState<Branding>(loadBranding)
+  const [brandingSaveFailed, setBrandingSaveFailed] = useState(false)
 
   useEffect(() => {
     saveState(state)
   }, [state])
+
+  useEffect(() => {
+    setBrandingSaveFailed(!saveBranding(branding))
+  }, [branding])
 
   const update = useCallback((fn: (s: DemoState) => DemoState) => setState(fn), [])
 
@@ -125,7 +178,8 @@ export function DemoStateProvider({ children }: { children: ReactNode }) {
         update((s) => {
           const next = { ...s.signOffs }
           delete next[key]
-          return { ...s, signOffs: next }
+          // Linked to the report: an advisor sign-off withdrawn in the app also withdraws the report review.
+          return { ...s, signOffs: next, report: backToDraft(s.report, 'An advisor sign-off was withdrawn in the app.') }
         }),
       selectQuote: (line, quoteId) =>
         update((s) => ({ ...s, selectedQuotes: { ...s.selectedQuotes, [line]: quoteId } })),
@@ -147,12 +201,40 @@ export function DemoStateProvider({ children }: { children: ReactNode }) {
           currentPlan: 'monitor',
           seenAlertIds: BASELINE_ALERT_IDS,
         })),
-      reset: () => update(() => createInitialState()),
+      reset: () => {
+        update(() => createInitialState())
+        setBrandingState(POLICEYE_DEFAULT_BRANDING)
+      },
+
+      setFeaturesUnlocked: (unlocked) => update((s) => ({ ...s, featuresUnlocked: unlocked })),
+      setBranding: (patch) => setBrandingState((b) => ({ ...b, ...patch })),
+      resetBranding: () => setBrandingState(POLICEYE_DEFAULT_BRANDING),
+      setRecipient: (recipient) => update((s) => ({ ...s, report: { ...s.report, recipient } })),
+      reviewReport: (signature, contentKey, signOffKeys, advisorTitle) =>
+        update((s) => {
+          if (s.report.status !== 'draft') return s
+          const signOffs = { ...s.signOffs }
+          for (const key of signOffKeys) {
+            if (!signOffs[key]) signOffs[key] = { advisorName: signature.name, advisorTitle, at: signature.at }
+          }
+          return {
+            ...s,
+            signOffs,
+            report: { ...s.report, status: 'reviewed', advisor: signature, contentKey, resetReason: null },
+          }
+        }),
+      signReport: (signature) =>
+        update((s) => (s.report.status === 'reviewed' ? { ...s, report: { ...s.report, status: 'signed', management: signature } } : s)),
+      finalizeReport: (reportId, finalizedAt, fingerprint) =>
+        update((s) =>
+          s.report.status === 'signed' ? { ...s, report: { ...s.report, status: 'final', reportId, finalizedAt, fingerprint } } : s,
+        ),
+      invalidateReport: (reason) => update((s) => ({ ...s, report: backToDraft(s.report, reason) })),
     }),
     [update],
   )
 
-  const value = useMemo(() => ({ state, ...actions }), [state, actions])
+  const value = useMemo(() => ({ state, branding, brandingSaveFailed, ...actions }), [state, branding, brandingSaveFailed, actions])
   return <DemoContext.Provider value={value}>{children}</DemoContext.Provider>
 }
 

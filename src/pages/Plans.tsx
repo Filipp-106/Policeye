@@ -4,7 +4,7 @@ import { FigureValue } from '../components/FigureValue'
 import { Badge, Button, Card, PageHeader, SectionLabel, cx } from '../components/ui'
 import { businessModel, type Plan } from '../config/businessModel'
 import { company } from '../data'
-import { commissionRateLabel, earningsFor, monthlyPrice, proposal } from '../logic/earnings'
+import { commissionRateLabel, earningsFor, monthlyPrice, planFeatureList, proposal } from '../logic/earnings'
 import { chf } from '../logic/format'
 import { useDemo } from '../state/DemoState'
 import { useAssessment } from '../state/useAssessment'
@@ -73,7 +73,7 @@ export function Plans() {
               </div>
               <div className="mt-4 text-[12px] font-semibold text-accent">Best for: {p.targetCompanySize}</div>
               <ul className="mt-4 flex-1 space-y-2 border-t border-line pt-4 text-[14px] text-navy">
-                {p.features.map((f) => (
+                {planFeatureList(p).map((f) => (
                   <li key={f} className="flex gap-2">
                     <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent" /> {f}
                   </li>
