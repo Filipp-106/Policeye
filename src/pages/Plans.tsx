@@ -37,7 +37,7 @@ export function Plans() {
       <PageHeader label="Plans & pricing" title="Professional risk management at SME prices." subtitle={modelLine} />
 
       <div className="grid gap-4 lg:grid-cols-3">
-        {bm.plans.map((p) => {
+        {bm.plans.map((p: Plan) => {
           const isCurrent = p.id === current
           const price = monthlyPrice(p, headcount)
           return (
@@ -59,7 +59,7 @@ export function Plans() {
               </div>
               <div className="mt-1.5 min-h-[20px] text-[12px] text-muted">
                 {p.oneOff
-                  ? 'One-off check'
+                  ? ['One-off check', p.freeDocumentUploads && `includes ${p.freeDocumentUploads} free document uploads`].filter(Boolean).join(' · ')
                   : !bm.subscriptionEnabled
                     ? 'Funded by the disclosed commission'
                     : [
@@ -134,46 +134,46 @@ export function Plans() {
           </p>
         </Card>
 
-        <Card tone="blue" className="p-6">
-          <div className="mb-3 flex items-center gap-2">
-            <Eye className="h-4 w-4 text-accent" />
-            <SectionLabel>What Policeye earns from you</SectionLabel>
+        {/* Transparency, kept visible but quiet: secondary to the plans and the upgrade path */}
+        <Card tone="canvas" className="self-start p-5">
+          <div className="mb-2 flex items-center gap-2 text-[12px] font-semibold text-body">
+            <Eye className="h-3.5 w-3.5 text-muted" /> What Policeye earns from you
           </div>
-          <div className="text-[13px] text-body">
+          <div className="text-[12px] text-muted">
             Year 1, plan “{e.plan.name}”, with the insurance proposal for {company.name}.
           </div>
-          <table className="num mt-4 w-full text-[14px]">
+          <table className="num mt-3 w-full text-[13px] text-body">
             <tbody>
-              <tr className="border-b border-sky/60">
-                <td className="py-2 text-navy">Subscription</td>
-                <td className="py-2 text-right font-semibold text-navy">
+              <tr className="border-b border-line">
+                <td className="py-1.5">Subscription</td>
+                <td className="py-1.5 text-right">
                   <FigureValue figure={e.subscription} />
                 </td>
               </tr>
-              <tr className="border-b border-sky/60">
-                <td className="py-2 text-navy">
+              <tr className="border-b border-line">
+                <td className="py-1.5">
                   Commission ({commissionRateLabel()} of {chf(e.premiums)} premiums)
-                  <div className="text-[12px] text-body">Paid by the insurers, included in the premium</div>
+                  <div className="text-[11px] text-muted">Paid by the insurers, included in the premium</div>
                 </td>
-                <td className="py-2 text-right align-top font-semibold text-navy">
+                <td className="py-1.5 text-right align-top">
                   <FigureValue figure={e.commission} />
                 </td>
               </tr>
               {bm.commissionOffsetsSubscription && (
-                <tr className="border-b border-sky/60">
-                  <td className="py-2 text-navy">Commission credited against your subscription</td>
-                  <td className="py-2 text-right font-semibold text-navy">– {chf(e.credit)}</td>
+                <tr className="border-b border-line">
+                  <td className="py-1.5">Commission credited against your subscription</td>
+                  <td className="py-1.5 text-right">– {chf(e.credit)}</td>
                 </tr>
               )}
               <tr>
-                <td className="pt-3 text-[15px] font-bold text-navy">Policeye earns per year</td>
-                <td className="pt-3 text-right text-[22px] font-bold text-navy">
+                <td className="pt-2 font-semibold text-navy">Policeye earns per year</td>
+                <td className="pt-2 text-right font-semibold text-navy">
                   <FigureValue figure={e.total} />
                 </td>
               </tr>
             </tbody>
           </table>
-          <p className="mt-4 text-[12px] text-body">
+          <p className="mt-3 text-[11px] text-muted">
             Full transparency: every quote shows our commission. You pay the subscription{bm.commissionOffsetsSubscription ? ' minus the commission credit' : ''}; the
             commission is never added on top of the premium.
           </p>

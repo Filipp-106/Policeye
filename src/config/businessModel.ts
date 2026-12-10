@@ -28,6 +28,8 @@ export interface Plan {
   includesMonitoring: boolean
   features: string[]
   targetCompanySize: string
+  /** Free document uploads included in the risk check (shown small under the price). Leave out if not relevant. */
+  freeDocumentUploads?: number
 }
 
 /** A feature that only some plans include. Listed on the plans screen under the plans that include it. */
@@ -63,6 +65,7 @@ export const businessModel = {
         'No system access',
       ],
       targetCompanySize: 'any size, privacy-first start',
+      freeDocumentUploads: 3,
     },
     {
       id: 'monitor',
