@@ -101,9 +101,8 @@ export const businessModel = {
    * Features that only some plans include. Shown on the plans screen under the plans that include them.
    * - "Branded report": the client's logo, colours and font on the risk report. Other plans: Policeye design
    *   and a small upgrade hint.
-   * - "Advisor-reviewed report": a licensed advisor reviews the report before the company signs it. Other plans:
-   *   self-assessment reports (signed by the company), or one review bought as add-on (advisorReviewAddOnPrice),
-   *   or free with an insurance placement (advisorReviewIncludedForPlacements).
+   * - "Advisor-reviewed report": a licensed advisor reviews the report before the company signs it. Only in the plans
+   *   listed; other plans show it locked with an upgrade button. There is no one-off purchase.
    * Self-assessment reports (company signature, report ID, QR code) work in every plan.
    * The Demo mode menu has a plan switcher to show how the report behaves in each plan.
    */
@@ -120,12 +119,15 @@ export const businessModel = {
     },
   ] satisfies PlanFeature[],
 
-  /** CHF price of one advisor-reviewed report in plans that don't include it. null = not offered. */
-  advisorReviewAddOnPrice: 290 as number | null,
+  /**
+   * Minimum term in months for plans that include advisor-reviewed reports (0 = no minimum term).
+   * Prevents subscribing for one month just to get a signed report. Shown on the plans screen.
+   */
+  advisorPlanMinimumTermMonths: 12,
 
   /**
-   * Insurance placement through Policeye is insurance intermediation and always gets an advisor review.
-   * true = this review (and an advisor-reviewed report) is included for every client, financed by the disclosed commission.
+   * Insurance placement through Policeye is insurance intermediation and always gets an advisor review, in every plan.
+   * true = this review is included for every client, financed by the disclosed commission (stated in the report).
    */
   advisorReviewIncludedForPlacements: true,
 

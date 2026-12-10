@@ -50,8 +50,6 @@ export function statusLabel(status: ReportStatus): string {
 export function createInitialWorkflow(): ReportWorkflow {
   return {
     type: 'self',
-    internalUseOnly: false,
-    reviewAddOnAt: null,
     qaSampled: null,
     status: 'draft',
     version: 1,
@@ -83,8 +81,6 @@ export function reportContentKey(a: Assessment, state: DemoState): string {
   return JSON.stringify({
     generatedAt: state.reportGeneratedAt,
     type: state.report.type,
-    internalUseOnly: state.report.internalUseOnly,
-    reviewAddOn: !!state.report.reviewAddOnAt,
     placements: Object.entries(state.placements).map(([line, p]) => [line, p?.quoteId]),
     recipient: state.report.recipient,
     mode: a.mode,

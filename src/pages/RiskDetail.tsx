@@ -2,6 +2,7 @@ import { ArrowRight, CircleSlash, Lock, Sparkles } from 'lucide-react'
 import { useEffect, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { FigureValue, SourceIcon } from '../components/FigureValue'
+import { AdvisorReportHint, HighExposureWarning } from '../components/HighExposure'
 import { InventoryChart } from '../components/InventoryChart'
 import { NoDataYet } from '../components/NoDataYet'
 import { SeverityBadge, SignOffStatus } from '../components/risk'
@@ -13,6 +14,7 @@ import type { Figure, InputFormat, Risk, TreatmentOption, TreatmentType } from '
 import { ai } from '../services/ai'
 import { useDemo } from '../state/DemoState'
 import { useAssessment } from '../state/useAssessment'
+import { useReview } from '../state/useReview'
 
 const TYPE_LABEL: Record<TreatmentType, string> = {
   accept: 'Accept',
@@ -115,6 +117,7 @@ function RiskNav({ current }: { current?: string }) {
 
 function RiskBody({ risk, rank, mode }: { risk: Risk; rank: number; mode: 'getToKnow' | 'connected' | 'none' }) {
   const { state } = useDemo()
+  const high = useReview().highExposureFor(risk.id)
   const explanation = ai.explainRisk(risk, mode)
   const recommended = risk.options.find((o) => o.id === risk.recommendedOptionId)!
   const lb = riskModel.matrix.likelihoodBands.find((b) => b.level === risk.likelihood)?.label
@@ -139,6 +142,9 @@ function RiskBody({ risk, rank, mode }: { risk: Risk; rank: number; mode: 'getTo
           </div>
         }
       />
+
+      {/* High uncovered exposure: warning first, then the measures, then the calm hint at the bottom */}
+      {high && <HighExposureWarning exposure={high} className="mb-6" />}
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatTile label="Expected loss / year" value={<FigureValue figure={risk.eal} />} caption="Frequency × average loss" />
@@ -260,6 +266,7 @@ function RiskBody({ risk, rank, mode }: { risk: Risk; rank: number; mode: 'getTo
 
       <section className="mt-8">
         <SignOffPanel signOffKey={risk.id} subject={`Recommendation: ${recommended.label}`} />
+        {high && <AdvisorReportHint className="mt-4" />}
       </section>
     </div>
   )

@@ -1,123 +1,112 @@
 /**
- * Risk-based advisor review: the AI handles the standard case, a licensed advisor reviews only
- * (a) reports the client pays to have reviewed, (b) every insurance placement through Policeye and
- * (c) exceptions: high uncovered losses and uncertain document values. Thresholds: src/config/riskModel.ts (review).
+ * Advisor review and checks.
+ * - Advisor review is required only for insurance placements through Policeye (insurance intermediation),
+ *   in every plan. Advisor-reviewed reports are a plan feature (Monitor + Advisor), there is no one-off purchase.
+ * - High uncovered exposure (riskModel.checks) is a warning with a calm upgrade hint, not a review requirement.
+ * - Values read with low confidence must be confirmed by the client before the report can be final.
  */
 import { businessModel } from '../config/businessModel'
 import { riskModel } from '../config/riskModel'
-import type { DemoState, LineId } from '../types'
+import type { DemoState, ExtractedField, LineId } from '../types'
 import { planIncludes } from './earnings'
 import { chf, pct } from './format'
 import type { Assessment } from './types'
 
-/** Sign-off key of an insurance quote, e.g. "quote:bi:C". Placement approval = advisor sign-off of this key. */
+/** Sign-off key of an insurance quote, e.g. "quote:bi:bi-c". Placement approval = advisor sign-off of this key. */
 export const quoteSignOffKey = (line: LineId, quoteId: string) => `quote:${line}:${quoteId}`
 
+/** A reason why an advisor review is required: an insurance placement through Policeye. */
 export interface ReviewTrigger {
-  kind: 'placement' | 'uncoveredLoss' | 'confidence'
+  line: LineId
   title: string
   detail: string
-  riskId?: string
-  line?: LineId
 }
 
-export interface ReviewThreshold {
+export function reviewTriggers(a: Assessment, state: DemoState): ReviewTrigger[] {
+  return (Object.entries(state.placements) as Array<[LineId, NonNullable<DemoState['placements'][LineId]>]>).map(([line, p]) => ({
+    line,
+    title: `Insurance placement: ${a.lines[line]?.label ?? line}, ${p.insurer}`,
+    detail: `Placement through Policeye is insurance intermediation, so a licensed advisor always reviews it${
+      businessModel.advisorReviewIncludedForPlacements ? '. Included in every plan, financed by the disclosed commission.' : '.'
+    }`,
+  }))
+}
+
+/* ------------------------------------------------------------------ High uncovered exposure */
+
+export interface ExposureLine {
   value: number
   revenue: number
   share: number
   minimum: number
-  /** True if the CHF minimum applies instead of the share of revenue. */
-  minimumApplies: boolean
 }
 
-/** Threshold = max(share of annual revenue, minimum). */
-export function reviewThreshold(a: Assessment): ReviewThreshold {
-  const r = riskModel.review
+/** The line above which a risk's uncovered severe-case loss counts as high: max(share x revenue, minimum). */
+export function exposureLine(a: Assessment): ExposureLine {
+  const c = riskModel.checks
   const revenue = a.context.revenue.value
-  const byShare = revenue * r.uncoveredLossReviewShareOfRevenue
-  return {
-    value: Math.max(byShare, r.uncoveredLossReviewMinimumCHF),
-    revenue,
-    share: r.uncoveredLossReviewShareOfRevenue,
-    minimum: r.uncoveredLossReviewMinimumCHF,
-    minimumApplies: byShare < r.uncoveredLossReviewMinimumCHF,
-  }
+  return { value: Math.max(revenue * c.highExposureShareOfRevenue, c.highExposureMinimumCHF), revenue, share: c.highExposureShareOfRevenue, minimum: c.highExposureMinimumCHF }
 }
 
-/** All reasons why this report needs an advisor review. Empty = the AI-generated report is the standard case. */
-export function reviewTriggers(a: Assessment, state: DemoState): ReviewTrigger[] {
-  const out: ReviewTrigger[] = []
+export interface HighExposure {
+  riskId: string
+  riskName: string
+  loss: number
+  /** Loss as a share of annual revenue. */
+  shareOfRevenue: number
+  /** "High uncovered exposure: CHF 187'920, about 10% of your annual revenue." */
+  message: string
+}
 
-  for (const [line, p] of Object.entries(state.placements) as Array<[LineId, NonNullable<DemoState['placements'][LineId]>]>) {
-    out.push({
-      kind: 'placement',
-      line,
-      title: `Insurance placement requested: ${a.lines[line]?.label ?? line}, ${p.insurer}`,
-      detail: 'Placement through Policeye is insurance intermediation and is always reviewed by a licensed advisor.',
-    })
-  }
-
-  const t = reviewThreshold(a)
-  for (const r of a.risks) {
-    const loss = r.uncoveredSevere.value
-    if (loss > t.value) {
-      out.push({
-        kind: 'uncoveredLoss',
+/** Risks whose uncovered severe-case loss is above the high-exposure line. */
+export function highExposures(a: Assessment): HighExposure[] {
+  const line = exposureLine(a)
+  return a.risks
+    .filter((r) => r.uncoveredSevere.value > line.value)
+    .map((r) => {
+      const loss = r.uncoveredSevere.value
+      const shareOfRevenue = line.revenue > 0 ? loss / line.revenue : 0
+      return {
         riskId: r.id,
-        title: r.name,
-        detail: t.minimumApplies
-          ? `Uncovered severe-case loss ${chf(loss)} exceeds the review minimum of ${chf(t.minimum)} by ${chf(loss - t.value)}.`
-          : `Uncovered severe-case loss ${chf(loss)} exceeds ${pct(t.share)} of annual revenue (${chf(t.value)}) by ${chf(loss - t.value)}.`,
-      })
-    }
-  }
-
-  // Only reports built from documents: in connected mode the figures come from the systems.
-  if (a.mode === 'getToKnow' && state.extraction) {
-    const min = riskModel.review.extractionConfidenceThreshold
-    for (const f of state.extraction) {
-      if (!f.needsConfirmation && f.value === f.originalValue && f.confidence < min) {
-        out.push({
-          kind: 'confidence',
-          title: `Uncertain document value: ${f.label}`,
-          detail: `Read from your documents with ${pct(f.confidence)} confidence, below ${pct(min)}.`,
-        })
+        riskName: r.name,
+        loss,
+        shareOfRevenue,
+        message: `High uncovered exposure: ${chf(loss)}, about ${pct(Math.round(shareOfRevenue * 100) / 100)} of your annual revenue.`,
       }
-    }
-  }
-  return out
+    })
 }
 
-export interface AdvisorReviewAccess {
-  includedInPlan: boolean
-  /** A placement through Policeye was requested, and its review is included (financed by commission). */
-  viaPlacement: boolean
-  viaAddOn: boolean
-  addOnPrice: number | null
-  available: boolean
+/* ------------------------------------------------------------------ Low-confidence values */
+
+/** True if the AI read this value with low confidence and the client has neither confirmed nor corrected it. */
+export function needsUserCheck(f: ExtractedField): boolean {
+  return !f.needsConfirmation && !f.confirmed && f.value === f.originalValue && f.confidence < riskModel.checks.extractionConfidenceThreshold
 }
 
-/** How the client gets an advisor-reviewed report: plan, placement, or one review bought as add-on. */
-export function advisorReviewAccess(state: DemoState): AdvisorReviewAccess {
-  const bm = businessModel
-  const includedInPlan = planIncludes(state.currentPlan, 'advisorReviewedReport')
-  const viaPlacement = bm.advisorReviewIncludedForPlacements && Object.keys(state.placements).length > 0
-  const viaAddOn = !!state.report.reviewAddOnAt
-  return { includedInPlan, viaPlacement, viaAddOn, addOnPrice: bm.advisorReviewAddOnPrice, available: includedInPlan || viaPlacement || viaAddOn }
+/** Low-confidence values the client still has to confirm. Only for reports built from documents. */
+export function unconfirmedFields(a: Assessment | null, state: DemoState): ExtractedField[] {
+  if (!a || a.mode !== 'getToKnow' || !state.extraction) return []
+  return state.extraction.filter(needsUserCheck)
+}
+
+/* ------------------------------------------------------------------ Who reviews what */
+
+/** Advisor-reviewed reports: only in plans that include them. */
+export function advisorReviewIncluded(state: DemoState): boolean {
+  return planIncludes(state.currentPlan, 'advisorReviewedReport')
 }
 
 /**
  * Does a recommendation (risk id) or insurance proposal (quote key) need an advisor review?
- * Yes for placements, for risks that triggered a review, and for everything in an advisor-reviewed report.
- * Everything else is "Generated by Policeye AI".
+ * Yes for insurance placements and for everything in an advisor-reviewed report. Everything else is "Generated by Policeye AI".
  */
-export function reviewRequired(key: string, state: DemoState, flaggedRiskIds: Set<string>): boolean {
+export function reviewRequired(key: string, state: DemoState): boolean {
   if (state.reportGeneratedAt && state.report.type === 'advisor') return true
   if (key.startsWith('quote:')) {
     const [, line, quoteId] = key.split(':') as [string, LineId, string]
     return state.placements[line]?.quoteId === quoteId
   }
-  return flaggedRiskIds.has(key)
+  return false
 }
 
 /** Placement of this quote: requested (and whether an advisor approved it). */

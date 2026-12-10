@@ -1,29 +1,44 @@
 import { useMemo } from 'react'
-import { advisorReviewAccess, reviewRequired, reviewThreshold, reviewTriggers, type AdvisorReviewAccess, type ReviewThreshold, type ReviewTrigger } from '../logic/review'
+import {
+  advisorReviewIncluded,
+  highExposures,
+  reviewRequired,
+  reviewTriggers,
+  unconfirmedFields,
+  type HighExposure,
+  type ReviewTrigger,
+} from '../logic/review'
+import type { ExtractedField } from '../types'
 import { useDemo } from './DemoState'
 import { useAssessment } from './useAssessment'
 
 export interface ReviewInfo {
-  /** Reasons why the report needs an advisor review (empty = standard case). */
+  /** Insurance placements that need (or got) an advisor review. */
   triggers: ReviewTrigger[]
-  threshold: ReviewThreshold | null
-  access: AdvisorReviewAccess
+  /** Risks with a high uncovered exposure (warning + upgrade hint, no review requirement). */
+  highExposures: HighExposure[]
+  highExposureFor: (riskId: string) => HighExposure | undefined
+  /** Low-confidence values the client still has to confirm before the report can be final. */
+  unconfirmed: ExtractedField[]
+  /** The plan includes advisor-reviewed reports. */
+  advisorIncluded: boolean
   /** Does this risk id or quote key need an advisor review? */
   required: (key: string) => boolean
 }
 
-/** Risk-based advisor review for the current demo state. */
+/** Advisor review and checks for the current demo state. */
 export function useReview(): ReviewInfo {
   const { state } = useDemo()
   const a = useAssessment()
   return useMemo(() => {
-    const triggers = a ? reviewTriggers(a, state) : []
-    const flagged = new Set(triggers.flatMap((t) => (t.riskId ? [t.riskId] : [])))
+    const high = a ? highExposures(a) : []
     return {
-      triggers,
-      threshold: a ? reviewThreshold(a) : null,
-      access: advisorReviewAccess(state),
-      required: (key: string) => reviewRequired(key, state, flagged),
+      triggers: a ? reviewTriggers(a, state) : [],
+      highExposures: high,
+      highExposureFor: (riskId: string) => high.find((h) => h.riskId === riskId),
+      unconfirmed: unconfirmedFields(a, state),
+      advisorIncluded: advisorReviewIncluded(state),
+      required: (key: string) => reviewRequired(key, state),
     }
   }, [a, state])
 }

@@ -37,7 +37,7 @@ export function ReviewSection({
   onManagement: () => void
   onFinalize: () => void
   finalizing: boolean
-  /** Advisor review required: the company signs once the client chose a review option. */
+  /** Values read with low confidence still need the client's confirmation before the company signs. */
   signBlocked: boolean
 }) {
   const final = report.status === 'final' && report.reportId
@@ -52,7 +52,7 @@ export function ReviewSection({
       action={
         (self ? report.status === 'draft' : report.status === 'reviewed') ? (
           signBlocked ? (
-            <span className="text-[11px] text-muted">Choose a review option above first</span>
+            <span className="text-[11px] text-muted">Confirm the marked values first</span>
           ) : (
             <Button variant="navy" size="sm" onClick={onManagement}>
               <PenLine className="h-3.5 w-3.5" /> Sign for the company

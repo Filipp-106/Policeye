@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { alerts as alertData } from '../data'
 import { POLICEYE_DEFAULT_BRANDING } from '../data/brandingPresets'
+import { planIncludes } from '../logic/earnings'
 import { backToDraft, createInitialWorkflow } from '../logic/reportWorkflow'
 import type { Branding, DemoState, ExtractedField, LineId, RecipientId, ReportType, SignOff, Signature, SourceId, UploadedFile } from '../types'
 
@@ -90,6 +91,8 @@ interface DemoActions {
   setUploadedFiles: (files: UploadedFile[]) => void
   setExtraction: (fields: ExtractedField[]) => void
   updateExtractionField: (id: string, value: string) => void
+  /** The user confirms a value the AI read with low confidence. */
+  confirmExtractionField: (id: string) => void
   /** Finish the "Get to know" flow: documents only. */
   startGetToKnow: () => void
   /** Finish the connect flow: all systems connected. */
@@ -117,10 +120,6 @@ interface DemoActions {
   signReport: (signature: Signature, contentKey?: string) => void
   finalizeReport: (reportId: string, finalizedAt: string, fingerprint: string | null, qaSampled: boolean | null) => void
   setReportType: (type: ReportType) => void
-  /** Simulated purchase of one advisor-reviewed report (add-on). */
-  buyReviewAddOn: () => void
-  /** Advisor review required, but the client keeps a self-assessment for internal use only. */
-  keepForInternalUse: (keep: boolean) => void
   /** Placement through Policeye: selects the quote and asks a licensed advisor to review it. */
   requestPlacement: (line: LineId, quoteId: string, insurer: string) => void
   /** Data changed after signing: back to Draft. */
@@ -161,6 +160,11 @@ export function DemoStateProvider({ children }: { children: ReactNode }) {
           ...s,
           extraction: s.extraction?.map((f) => (f.id === id ? { ...f, value } : f)) ?? null,
         })),
+      confirmExtractionField: (id) =>
+        update((s) => ({
+          ...s,
+          extraction: s.extraction?.map((f) => (f.id === id ? { ...f, confirmed: true } : f)) ?? null,
+        })),
       startGetToKnow: () =>
         update((s) => ({
           ...s,
@@ -195,7 +199,13 @@ export function DemoStateProvider({ children }: { children: ReactNode }) {
           if (placements[line] && placements[line]?.quoteId !== quoteId) delete placements[line]
           return { ...s, selectedQuotes: { ...s.selectedQuotes, [line]: quoteId }, placements }
         }),
-      setPlan: (planId) => update((s) => ({ ...s, currentPlan: planId })),
+      // A plan without advisor-reviewed reports turns an advisor-reviewed report back into a self-assessment
+      setPlan: (planId) =>
+        update((s) => ({
+          ...s,
+          currentPlan: planId,
+          report: s.report.type === 'advisor' && !planIncludes(planId, 'advisorReviewedReport') ? { ...s.report, type: 'self' } : s.report,
+        })),
       generateReport: () => update((s) => ({ ...s, reportGeneratedAt: new Date().toISOString() })),
       setLastRisk: (riskId) => update((s) => (s.lastRiskId === riskId ? s : { ...s, lastRiskId: riskId })),
       markAlertsSeen: (alertIds) =>
@@ -256,11 +266,7 @@ export function DemoStateProvider({ children }: { children: ReactNode }) {
           s.report.status === 'signed' ? { ...s, report: { ...s.report, status: 'final', reportId, finalizedAt, fingerprint, qaSampled } } : s,
         ),
       setReportType: (type) =>
-        update((s) => ({ ...s, report: { ...s.report, type, internalUseOnly: type === 'advisor' ? false : s.report.internalUseOnly } })),
-      buyReviewAddOn: () =>
-        update((s) => ({ ...s, report: { ...s.report, reviewAddOnAt: new Date().toISOString(), type: 'advisor', internalUseOnly: false } })),
-      keepForInternalUse: (keep) =>
-        update((s) => ({ ...s, report: { ...s.report, internalUseOnly: keep, type: keep ? 'self' : s.report.type } })),
+        update((s) => ({ ...s, report: { ...s.report, type } })),
       requestPlacement: (line, quoteId, insurer) =>
         update((s) => ({
           ...s,

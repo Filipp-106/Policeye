@@ -3,7 +3,9 @@ import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Badge, Button, Card, PageHeader, SectionLabel, cx } from '../components/ui'
 import { extraction } from '../data'
+import { riskModel } from '../config/riskModel'
 import { formatNumber, parseSwissNumber } from '../logic/format'
+import { needsUserCheck } from '../logic/review'
 import { ai, sampleFiles, type ReadingProgress } from '../services/ai'
 import { useDemo } from '../state/DemoState'
 import type { ExtractedField, UploadedFile } from '../types'
@@ -290,9 +292,12 @@ function ReviewStage({ files, onRestart, onRun, alreadyRun }: { files: UploadedF
 }
 
 function FieldRow({ field: f }: { field: ExtractedField }) {
-  const { updateExtractionField } = useDemo()
+  const { updateExtractionField, confirmExtractionField } = useDemo()
   const [draft, setDraft] = useState<string | null>(null)
   const edited = f.value !== f.originalValue
+  // Read with low confidence: the user checks and confirms it (or corrects it). Needed before the report can be final.
+  const uncertain = needsUserCheck(f)
+  const lowConfidence = !f.needsConfirmation && f.confidence < riskModel.checks.extractionConfidenceThreshold
   const display = draft ?? formatForDisplay(f)
 
   useEffect(() => setDraft(null), [f.value])
@@ -305,10 +310,10 @@ function FieldRow({ field: f }: { field: ExtractedField }) {
   }
 
   return (
-    <div className={cx('grid gap-3 py-3 md:grid-cols-[180px_220px_1fr] md:items-start', f.needsConfirmation && 'bg-medium-bg/40 -mx-5 px-5')}>
+    <div className={cx('grid gap-3 py-3 md:grid-cols-[180px_220px_1fr] md:items-start', (f.needsConfirmation || uncertain) && 'bg-medium-bg/40 -mx-5 px-5')}>
       <div className="pt-2 text-[13px] font-semibold text-navy">
         {f.label}
-        {f.needsConfirmation && (
+        {(f.needsConfirmation || uncertain) && (
           <Badge tone="medium" className="ml-0 mt-1 block w-fit">
             Please confirm
           </Badge>
@@ -345,9 +350,18 @@ function FieldRow({ field: f }: { field: ExtractedField }) {
         )}
         <div className="mt-1 flex flex-wrap gap-x-3 text-muted">
           {f.page && <span>Page {f.page}</span>}
-          {f.confidence > 0 && <span>Confidence {Math.round(f.confidence * 100)}%</span>}
+          {f.confidence > 0 && <span className={cx(lowConfidence && 'font-semibold text-medium')}>Confidence {Math.round(f.confidence * 100)}%</span>}
           {edited && <span className="font-semibold text-accent">Edited by you</span>}
+          {!edited && lowConfidence && f.confirmed && <span className="font-semibold text-accent">Confirmed by you</span>}
         </div>
+        {uncertain && (
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <span className="font-semibold text-medium">Please confirm this value – we are not sure we read it correctly.</span>
+            <Button variant="secondary" size="sm" onClick={() => confirmExtractionField(f.id)}>
+              <Check className="h-3.5 w-3.5" /> Confirm value
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   )

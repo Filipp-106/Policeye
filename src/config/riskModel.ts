@@ -246,30 +246,28 @@ export const riskModel = {
   },
 
   /**
-   * RISK-BASED ADVISOR REVIEW.
-   * The AI handles the standard case; a licensed advisor reviews only where it matters.
-   * A report is marked "Advisor review required" when
-   *   - the client requests an insurance placement through Policeye (insurance intermediation: always reviewed),
-   *   - a single risk's UNCOVERED severe-case loss is above the threshold below, or
-   *   - a value read from the client's documents has low confidence (reports built from documents only).
+   * CHECKS that warn the client. None of them requires an advisor review
+   * (only insurance placements through Policeye are always reviewed by an advisor).
    */
-  review: {
+  checks: {
     /**
-     * Review threshold as a share of annual revenue.
-     * Uncovered severe-case loss = severe-case loss minus what existing insurance pays
-     * (after the proportional reduction for underinsurance).
+     * HIGH UNCOVERED EXPOSURE warning, as a share of annual revenue.
+     * A risk whose uncovered severe-case loss (severe-case loss minus what existing insurance pays, after the
+     * proportional reduction for underinsurance) is above this share gets a "High uncovered exposure" warning
+     * on the dashboard, the risk page and in the report, plus a calm hint about advisor-reviewed reports.
      * 0.09 = 9 %: CHF 162'000 for the demo company (revenue CHF 1.8m), so key person dependency
-     * (CHF 187'920) and business interruption (CHF 181'440) trigger, cyber and payroll don't.
+     * (CHF 187'920) and business interruption (CHF 181'440) are flagged, cyber and payroll are not.
      */
-    uncoveredLossReviewShareOfRevenue: 0.09,
+    highExposureShareOfRevenue: 0.09,
     /**
-     * The threshold is never lower than this amount (CHF), so very small firms are not flagged for small losses.
-     * Threshold = max(share of revenue x annual revenue, this minimum).
+     * The high-exposure line is never lower than this amount (CHF), so very small firms are not warned about small losses.
+     * Line = max(highExposureShareOfRevenue x annual revenue, this minimum).
      */
-    uncoveredLossReviewMinimumCHF: 50_000,
+    highExposureMinimumCHF: 50_000,
     /**
-     * A value the AI read from the documents with less confidence than this (0 to 1) needs an advisor review.
-     * Values the client typed in or confirmed are not counted.
+     * A value the AI read from the documents with less confidence than this (0 to 1) is highlighted and the client
+     * must confirm it ("Please confirm this value") before the report can be final. No advisor review.
+     * Values the client typed in or corrected are not counted. Only for reports built from documents.
      */
     extractionConfidenceThreshold: 0.8,
   },

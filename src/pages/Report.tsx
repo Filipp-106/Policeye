@@ -1,5 +1,6 @@
-import { BadgeCheck, Clock, FileText, Loader2, Palette, Printer, RefreshCw, Sparkles } from 'lucide-react'
+import { BadgeCheck, Clock, FileText, Loader2, Palette, Printer, RefreshCw, Sparkles, TriangleAlert } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
+import { AdvisorReportHint } from '../components/HighExposure'
 import { NoDataYet } from '../components/NoDataYet'
 import { BrandingPanel, type CoverInfo } from '../components/report/BrandingPanel'
 import { BrandLogo, DraftWatermark, ReportFooterLine, themeStyle, useReportFont, useReportLook, type ReportLook } from '../components/report/look'
@@ -62,8 +63,8 @@ export function Report() {
     : null
   const keys = recommendationKeys(a)
   const recommendations = { total: keys.length, signed: keys.filter((k) => state.signOffs[k]).length }
-  // Advisor review required: a self-assessment can be signed once the client chose to keep it for internal use
-  const signBlocked = review.triggers.length > 0 && state.report.type === 'self' && !state.report.internalUseOnly
+  // Values read with low confidence must be confirmed before the company signs (and the report can be final)
+  const signBlocked = review.unconfirmed.length > 0
 
   const onSign = (signature: Signature) => {
     if (signer === 'advisor') reviewReport(signature, reportContentKey(a, state), keys, advisor.title)
@@ -149,7 +150,7 @@ export function Report() {
       ) : (
         cover && (
           <>
-            <ReviewOptions a={a} />
+            <ReviewOptions />
             <WorkflowBar
               look={look}
               signBlocked={signBlocked}
@@ -179,6 +180,8 @@ export function Report() {
                 />
               }
             />
+            {/* After the report (warning and measures are in it): calm hint, never printed */}
+            {review.highExposures.length > 0 && <AdvisorReportHint className="mx-auto mt-4 max-w-[880px]" />}
           </>
         )
       )}
@@ -191,7 +194,7 @@ export function Report() {
 
 function ReportDocument({ a, look, cover, review }: { a: Assessment; look: ReportLook; cover: CoverInfo; review: ReactNode }) {
   const { state } = useDemo()
-  const { required } = useReview()
+  const { required, highExposureFor } = useReview()
   const { branding, theme, font } = look
   const report = state.report
   const generatedAt = cover.generatedAt
@@ -204,7 +207,6 @@ function ReportDocument({ a, look, cover, review }: { a: Assessment; look: Repor
   const measures = a.risks.map((r) => ({ risk: r, option: r.options.find((o) => o.id === r.recommendedOptionId)! }))
   const signed = measures.filter((m) => state.signOffs[m.risk.id]).length
   const placedLines = props.filter((p) => placementFor(state, p.line, p.quote.id))
-  const internalUseOnly = report.type === 'self' && report.internalUseOnly
   const g = riskModel.general
 
   return (
@@ -271,6 +273,11 @@ function ReportDocument({ a, look, cover, review }: { a: Assessment; look: Repor
             <span key="n">
               <span className="font-semibold text-(--r-ink)">{r.name}</span>
               <span className="block text-[11px] text-muted">{r.headline}</span>
+              {highExposureFor(r.id) && (
+                <span className="mt-0.5 flex items-start gap-1 text-[11px] font-semibold text-medium">
+                  <TriangleAlert className="mt-px h-3 w-3 shrink-0" aria-hidden /> {highExposureFor(r.id)!.message}
+                </span>
+              )}
             </span>,
             <span key="s" className={cx('font-semibold capitalize', `text-${r.severity}`)}>
               {r.severity}
@@ -321,11 +328,6 @@ function ReportDocument({ a, look, cover, review }: { a: Assessment; look: Repor
       </ReportSection>
 
       <ReportSection title="4. Insurance proposal">
-        {internalUseOnly && (
-          <p className="report-keep mb-3 border-l-[3px] border-medium bg-medium-bg px-3 py-2 text-[12px] font-bold text-medium">
-            Not reviewed by an advisor – for internal use only
-          </p>
-        )}
         <Table
           head={['Cover', 'Insurer', 'Sum insured', 'Deductible', 'Premium / year', 'Fair band', 'Commission (disclosed)']}
           right={[2, 3, 4, 6]}

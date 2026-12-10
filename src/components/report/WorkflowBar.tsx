@@ -21,7 +21,7 @@ export function WorkflowBar({
   finalizeError,
 }: {
   look: ReportLook
-  /** Advisor review required: the company signs once the client chose one of the review options. */
+  /** Values read with low confidence still need the client's confirmation before the company signs. */
   signBlocked: boolean
   onAdvisor: () => void
   onManagement: () => void
@@ -92,7 +92,7 @@ export function WorkflowBar({
             </Button>
           )}
           {companySignsNow && (
-            <Button variant="navy" onClick={onManagement} disabled={signBlocked} title={signBlocked ? 'Choose one of the review options above first' : undefined}>
+            <Button variant="navy" onClick={onManagement} disabled={signBlocked} title={signBlocked ? 'Confirm the values marked above first' : undefined}>
               <PenLine className="h-4 w-4" /> Company signature
             </Button>
           )}
@@ -111,7 +111,7 @@ export function WorkflowBar({
           )}
         </div>
       </Card>
-      {companySignsNow && signBlocked && <p className="text-[12px] text-muted">The company can sign once you have chosen one of the review options above.</p>}
+      {companySignsNow && signBlocked && <p className="text-[12px] text-muted">The company can sign once the values marked above are confirmed.</p>}
       {finalizeError && <p className="text-[12px] font-semibold text-high">{finalizeError}</p>}
       {r.status !== 'draft' && (
         <p className="text-[12px] text-muted">Changing the recipient or any data in the report sends it back to Draft. Branding changes only the look and keeps the signatures.</p>

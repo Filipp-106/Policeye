@@ -43,17 +43,9 @@ export function planIncludes(planId: string, featureId: PlanFeatureId): boolean 
   return businessModel.planFeatures.some((f) => f.id === featureId && f.includedInPlans.includes(planId))
 }
 
-/** The plan's feature list for the plans screen: its features, the plan features it includes and paid add-ons. */
-export function planFeatureList(plan: Plan): Array<{ label: string; addOn?: boolean }> {
-  const bm = businessModel
-  const list: Array<{ label: string; addOn?: boolean }> = [
-    ...plan.features.map((label) => ({ label })),
-    ...bm.planFeatures.filter((f) => f.includedInPlans.includes(plan.id)).map((f) => ({ label: f.label })),
-  ]
-  if (!planIncludes(plan.id, 'advisorReviewedReport') && bm.advisorReviewAddOnPrice !== null) {
-    list.push({ label: `Advisor-reviewed report: ${chf(bm.advisorReviewAddOnPrice)} per report`, addOn: true })
-  }
-  return list
+/** The plan's feature list for the plans screen: its features and the plan features it includes. */
+export function planFeatureList(plan: Plan): string[] {
+  return [...plan.features, ...businessModel.planFeatures.filter((f) => f.includedInPlans.includes(plan.id)).map((f) => f.label)]
 }
 
 /** Names of the plans that include a feature, e.g. "Monitor or Monitor + Advisor". */

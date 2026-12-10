@@ -65,6 +65,7 @@ export function SignOffStatus({ riskId, compact }: { riskId: string; compact?: b
 
 export function RiskCard({ risk, rank, flash }: { risk: Risk; rank: number; flash?: boolean }) {
   const navigate = useNavigate()
+  const high = useReview().highExposureFor(risk.id)
   const recommended = risk.options.find((o) => o.id === risk.recommendedOptionId)
   return (
     <article
@@ -89,6 +90,11 @@ export function RiskCard({ risk, rank, flash }: { risk: Risk; rank: number; flas
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {high && (
+            <Badge tone="medium" title={high.message}>
+              <TriangleAlert className="h-3 w-3" aria-hidden /> High uncovered exposure
+            </Badge>
+          )}
           {risk.isEstimate && <Badge tone="outline">Estimate</Badge>}
           <Badge tone="outline">{risk.category}</Badge>
           <SeverityBadge severity={risk.severity} />

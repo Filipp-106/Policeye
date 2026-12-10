@@ -33,6 +33,8 @@ export interface ExtractedField {
   confidence: number
   /** True when the value was not in the documents and the user must confirm it. */
   needsConfirmation?: boolean
+  /** The user confirmed a value the AI read with low confidence. */
+  confirmed?: boolean
 }
 
 export interface SignOff {
@@ -93,10 +95,6 @@ export interface Signature {
 
 export interface ReportWorkflow {
   type: ReportType
-  /** Advisor review required, but the client keeps a self-assessment for internal use only. */
-  internalUseOnly: boolean
-  /** One advisor-reviewed report bought as add-on (simulated purchase), ISO timestamp. */
-  reviewAddOnAt: string | null
   /** Final self-assessment picked at random for the internal QA sample; null = not drawn (yet). */
   qaSampled: boolean | null
   status: ReportStatus
