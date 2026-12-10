@@ -381,14 +381,16 @@ function ReportDocument({ a, look, cover, review }: { a: Assessment; look: Repor
         )}
       </ReportSection>
 
-      <ReportSection title="5. What Policeye earns from this client (year 1)">
-        <div className="grid grid-cols-3 gap-3">
-          <Kpi label={`Subscription (${e.plan.name})`} value={chf(e.subscription.value)} />
-          <Kpi label={`Commission (${commissionRateLabel()})`} value={chf(e.commission.value)} />
-          <Kpi label="Total" value={chf(e.total.value)} dark />
-        </div>
-        {businessModel.commissionOffsetsSubscription && (
-          <p className="mt-2 text-[12px] text-muted">Commission of {chf(e.credit)} is credited against the subscription.</p>
+      {/* Commission disclosure only: no subscription, no total */}
+      <ReportSection title="5. Insurance commission">
+        {businessModel.commissionEnabled ? (
+          <p className="text-[12px] leading-relaxed text-body">
+            Insurers pay Policeye a commission of {commissionRateLabel()} of the premium:{' '}
+            <b className="text-(--r-ink)">{chf(e.commission.value)} a year</b> on the proposed policies ({chf(e.premiums)} premiums a year). It is included in
+            the premium, never added on top.
+          </p>
+        ) : (
+          <p className="text-[12px] leading-relaxed text-body">No commission: the quotes are shown net of commission.</p>
         )}
       </ReportSection>
 
