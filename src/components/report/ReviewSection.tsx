@@ -3,15 +3,15 @@ import { QRCodeSVG } from 'qrcode.react'
 import type { ReactNode } from 'react'
 import { advisor } from '../../data'
 import { formatDate, formatDateTime } from '../../logic/format'
-import { shortFingerprint, verifyUrl } from '../../logic/reportWorkflow'
+import { SELF_ASSESSMENT_NOTE, shortFingerprint, verifyUrl } from '../../logic/reportWorkflow'
 import type { ReportWorkflow, Signature } from '../../types'
 import { Button, cx } from '../ui'
 import type { ReportLook } from './look'
 import { SIGNER_STATEMENT } from './SignatureModal'
 
 /**
- * Section 7 of the report: scope of the review, advisor review, management confirmation and,
- * once final, report ID, version, fingerprint and QR code.
+ * Section 7 of the report: scope statement, signatures and, once final, report ID, version, fingerprint and QR code.
+ * Self-assessment: management confirmation only. Advisor-reviewed: advisor review + management confirmation.
  */
 export function ReviewSection({
   look,
@@ -24,6 +24,7 @@ export function ReviewSection({
   onManagement,
   onFinalize,
   finalizing,
+  signBlocked,
 }: {
   look: ReportLook
   report: ReportWorkflow
@@ -36,19 +37,58 @@ export function ReviewSection({
   onManagement: () => void
   onFinalize: () => void
   finalizing: boolean
+  /** Advisor review required: the company signs once the client chose a review option. */
+  signBlocked: boolean
 }) {
   const final = report.status === 'final' && report.reportId
+  const self = report.type === 'self'
+  const management = (
+    <SignatureBlock
+      number={self ? 1 : 2}
+      title="Management confirmation"
+      statement={SIGNER_STATEMENT('management')}
+      signature={report.management}
+      lines={(s) => [s?.name ?? 'Name', s?.role ?? 'Role, e.g. Managing Director', companyName]}
+      action={
+        (self ? report.status === 'draft' : report.status === 'reviewed') ? (
+          signBlocked ? (
+            <span className="text-[11px] text-muted">Choose a review option above first</span>
+          ) : (
+            <Button variant="navy" size="sm" onClick={onManagement}>
+              <PenLine className="h-3.5 w-3.5" /> Sign for the company
+            </Button>
+          )
+        ) : !self && report.status === 'draft' ? (
+          <span className="text-[11px] text-muted">Signs after the advisor review</span>
+        ) : null
+      }
+    />
+  )
 
   return (
     <section className="mt-7">
+      {/* Heading and scope statement stay together on one page */}
+      <div className="report-keep">
       <h2 className="mb-3 text-[15px] font-bold text-(--r-ink)">7. Review and sign-off</h2>
 
-      <div className="report-keep border-l-[3px] border-(--r-secondary) bg-(--r-tint) px-4 py-3 text-[12px] leading-relaxed text-body">
-        <b className="text-(--r-ink)">Scope of this review.</b> The review is based on the data {companyName} provided ({basis}). The advisor checked the
-        analysis and the recommendations for plausibility and completeness. This is not an audit opinion and not legal advice. The report is valid as of the report
-        date, {formatDate(generatedAt)}; later changes in the company are not covered.
+      {self ? (
+        <div className="report-keep border-l-[3px] border-(--r-secondary) bg-(--r-tint) px-4 py-3 text-[12px] leading-relaxed text-body">
+          <b className="text-(--r-ink)">Scope of this report.</b> <b className="text-(--r-ink)">{SELF_ASSESSMENT_NOTE}</b> The report is based on the data{' '}
+          {companyName} provided ({basis}); the company confirms that it is complete and accurate. This is not an audit opinion and not legal advice. The report is
+          valid as of the report date, {formatDate(generatedAt)}; later changes in the company are not covered.
+        </div>
+      ) : (
+        <div className="report-keep border-l-[3px] border-(--r-secondary) bg-(--r-tint) px-4 py-3 text-[12px] leading-relaxed text-body">
+          <b className="text-(--r-ink)">Scope of this review.</b> The review is based on the data {companyName} provided ({basis}). The advisor checked the
+          analysis and the recommendations for plausibility and completeness. This is not an audit opinion and not legal advice. The report is valid as of the report
+          date, {formatDate(generatedAt)}; later changes in the company are not covered.
+        </div>
+      )}
       </div>
 
+      {self ? (
+        <div className="mt-4 grid grid-cols-2 gap-4">{management}</div>
+      ) : (
       <div className="mt-4 grid grid-cols-2 gap-4">
         <SignatureBlock
           number={1}
@@ -69,23 +109,9 @@ export function ReviewSection({
             ) : null
           }
         />
-        <SignatureBlock
-          number={2}
-          title="Management confirmation"
-          statement={SIGNER_STATEMENT('management')}
-          signature={report.management}
-          lines={(s) => [s?.name ?? 'Name', s?.role ?? 'Role, e.g. Managing Director', companyName]}
-          action={
-            report.status === 'reviewed' ? (
-              <Button variant="navy" size="sm" onClick={onManagement}>
-                <PenLine className="h-3.5 w-3.5" /> Sign for the company
-              </Button>
-            ) : report.status === 'draft' ? (
-              <span className="text-[11px] text-muted">Signs after the advisor review</span>
-            ) : null
-          }
-        />
+        {management}
       </div>
+      )}
 
       <div className="report-keep mt-4 flex items-center gap-5 border border-line px-4 py-3">
         {final && report.reportId ? (

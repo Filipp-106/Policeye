@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { alerts as alertData } from '../data'
 import { POLICEYE_DEFAULT_BRANDING } from '../data/brandingPresets'
 import { backToDraft, createInitialWorkflow } from '../logic/reportWorkflow'
-import type { Branding, DemoState, ExtractedField, LineId, RecipientId, SignOff, Signature, SourceId, UploadedFile } from '../types'
+import type { Branding, DemoState, ExtractedField, LineId, RecipientId, ReportType, SignOff, Signature, SourceId, UploadedFile } from '../types'
 
 /** Past alerts count as already seen once systems are connected; only new ones get a badge. */
 const BASELINE_ALERT_IDS = alertData.baseline.map((a) => a.id)
@@ -34,7 +34,7 @@ export function createInitialState(): DemoState {
     reportGeneratedAt: null,
     lastRiskId: null,
     seenAlertIds: [],
-    featuresUnlocked: true,
+    placements: {},
     report: createInitialWorkflow(),
   }
 }
@@ -107,15 +107,22 @@ interface DemoActions {
   /** Clears the demo, including the report branding. */
   reset: () => void
 
-  /* Branded & signed report */
-  setFeaturesUnlocked: (unlocked: boolean) => void
+  /* Branded report, report types and advisor review */
   setBranding: (patch: Partial<Branding>) => void
   resetBranding: () => void
   setRecipient: (recipient: RecipientId) => void
   /** Advisor review: also signs off every recommendation and quote still pending in the app. */
   reviewReport: (signature: Signature, contentKey: string, signOffKeys: string[], advisorTitle: string) => void
-  signReport: (signature: Signature) => void
-  finalizeReport: (reportId: string, finalizedAt: string, fingerprint: string | null) => void
+  /** Company signature. Self-assessments pass the report content key (advisor reports stored it at the review). */
+  signReport: (signature: Signature, contentKey?: string) => void
+  finalizeReport: (reportId: string, finalizedAt: string, fingerprint: string | null, qaSampled: boolean | null) => void
+  setReportType: (type: ReportType) => void
+  /** Simulated purchase of one advisor-reviewed report (add-on). */
+  buyReviewAddOn: () => void
+  /** Advisor review required, but the client keeps a self-assessment for internal use only. */
+  keepForInternalUse: (keep: boolean) => void
+  /** Placement through Policeye: selects the quote and asks a licensed advisor to review it. */
+  requestPlacement: (line: LineId, quoteId: string, insurer: string) => void
   /** Data changed after signing: back to Draft. */
   invalidateReport: (reason: string) => void
 }
@@ -182,7 +189,12 @@ export function DemoStateProvider({ children }: { children: ReactNode }) {
           return { ...s, signOffs: next, report: backToDraft(s.report, 'An advisor sign-off was withdrawn in the app.') }
         }),
       selectQuote: (line, quoteId) =>
-        update((s) => ({ ...s, selectedQuotes: { ...s.selectedQuotes, [line]: quoteId } })),
+        update((s) => {
+          // Choosing another quote cancels a placement requested for a different quote on this line
+          const placements = { ...s.placements }
+          if (placements[line] && placements[line]?.quoteId !== quoteId) delete placements[line]
+          return { ...s, selectedQuotes: { ...s.selectedQuotes, [line]: quoteId }, placements }
+        }),
       setPlan: (planId) => update((s) => ({ ...s, currentPlan: planId })),
       generateReport: () => update((s) => ({ ...s, reportGeneratedAt: new Date().toISOString() })),
       setLastRisk: (riskId) => update((s) => (s.lastRiskId === riskId ? s : { ...s, lastRiskId: riskId })),
@@ -206,13 +218,12 @@ export function DemoStateProvider({ children }: { children: ReactNode }) {
         setBrandingState(POLICEYE_DEFAULT_BRANDING)
       },
 
-      setFeaturesUnlocked: (unlocked) => update((s) => ({ ...s, featuresUnlocked: unlocked })),
       setBranding: (patch) => setBrandingState((b) => ({ ...b, ...patch })),
       resetBranding: () => setBrandingState(POLICEYE_DEFAULT_BRANDING),
       setRecipient: (recipient) => update((s) => ({ ...s, report: { ...s.report, recipient } })),
       reviewReport: (signature, contentKey, signOffKeys, advisorTitle) =>
         update((s) => {
-          if (s.report.status !== 'draft') return s
+          if (s.report.status !== 'draft' || s.report.type !== 'advisor') return s
           const signOffs = { ...s.signOffs }
           for (const key of signOffKeys) {
             if (!signOffs[key]) signOffs[key] = { advisorName: signature.name, advisorTitle, at: signature.at }
@@ -223,12 +234,39 @@ export function DemoStateProvider({ children }: { children: ReactNode }) {
             report: { ...s.report, status: 'reviewed', advisor: signature, contentKey, resetReason: null },
           }
         }),
-      signReport: (signature) =>
-        update((s) => (s.report.status === 'reviewed' ? { ...s, report: { ...s.report, status: 'signed', management: signature } } : s)),
-      finalizeReport: (reportId, finalizedAt, fingerprint) =>
+      // Self-assessment: the company signs the draft. Advisor-reviewed: the company signs after the review.
+      // contentKey is only needed for self-assessments (advisor reports store it at the review).
+      signReport: (signature, contentKey) =>
+        update((s) => {
+          const ready = s.report.type === 'self' ? s.report.status === 'draft' : s.report.status === 'reviewed'
+          if (!ready) return s
+          return {
+            ...s,
+            report: {
+              ...s.report,
+              status: 'signed',
+              management: signature,
+              contentKey: s.report.contentKey ?? contentKey ?? null,
+              resetReason: null,
+            },
+          }
+        }),
+      finalizeReport: (reportId, finalizedAt, fingerprint, qaSampled) =>
         update((s) =>
-          s.report.status === 'signed' ? { ...s, report: { ...s.report, status: 'final', reportId, finalizedAt, fingerprint } } : s,
+          s.report.status === 'signed' ? { ...s, report: { ...s.report, status: 'final', reportId, finalizedAt, fingerprint, qaSampled } } : s,
         ),
+      setReportType: (type) =>
+        update((s) => ({ ...s, report: { ...s.report, type, internalUseOnly: type === 'advisor' ? false : s.report.internalUseOnly } })),
+      buyReviewAddOn: () =>
+        update((s) => ({ ...s, report: { ...s.report, reviewAddOnAt: new Date().toISOString(), type: 'advisor', internalUseOnly: false } })),
+      keepForInternalUse: (keep) =>
+        update((s) => ({ ...s, report: { ...s.report, internalUseOnly: keep, type: keep ? 'self' : s.report.type } })),
+      requestPlacement: (line, quoteId, insurer) =>
+        update((s) => ({
+          ...s,
+          selectedQuotes: { ...s.selectedQuotes, [line]: quoteId },
+          placements: { ...s.placements, [line]: { quoteId, insurer, requestedAt: new Date().toISOString() } },
+        })),
       invalidateReport: (reason) => update((s) => ({ ...s, report: backToDraft(s.report, reason) })),
     }),
     [update],

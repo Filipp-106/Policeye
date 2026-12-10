@@ -98,18 +98,39 @@ export const businessModel = {
   ] satisfies Plan[],
 
   /**
-   * Features that only some plans include.
-   * "Branded & signed report": the client's logo, colours and font on the risk report, plus advisor review,
-   * company signature, report ID, fingerprint and QR code. In other plans the report uses the Policeye design
-   * and shows an upgrade hint. The Demo mode menu can unlock all features for presentations.
+   * Features that only some plans include. Shown on the plans screen under the plans that include them.
+   * - "Branded report": the client's logo, colours and font on the risk report. Other plans: Policeye design
+   *   and a small upgrade hint.
+   * - "Advisor-reviewed report": a licensed advisor reviews the report before the company signs it. Other plans:
+   *   self-assessment reports (signed by the company), or one review bought as add-on (advisorReviewAddOnPrice),
+   *   or free with an insurance placement (advisorReviewIncludedForPlacements).
+   * Self-assessment reports (company signature, report ID, QR code) work in every plan.
+   * The Demo mode menu has a plan switcher to show how the report behaves in each plan.
    */
   planFeatures: [
     {
-      id: 'brandedSignedReport',
-      label: 'Branded & signed report',
+      id: 'brandedReport',
+      label: 'Branded report',
+      includedInPlans: ['monitor', 'monitorAdvisor'],
+    },
+    {
+      id: 'advisorReviewedReport',
+      label: 'Advisor-reviewed report',
       includedInPlans: ['monitorAdvisor'],
     },
   ] satisfies PlanFeature[],
+
+  /** CHF price of one advisor-reviewed report in plans that don't include it. null = not offered. */
+  advisorReviewAddOnPrice: 290 as number | null,
+
+  /**
+   * Insurance placement through Policeye is insurance intermediation and always gets an advisor review.
+   * true = this review (and an advisor-reviewed report) is included for every client, financed by the disclosed commission.
+   */
+  advisorReviewIncludedForPlacements: true,
+
+  /** Share of self-assessment reports picked at random for an internal review by an advisor (quality assurance). */
+  qaSampleRate: 0.05,
 
   /** Optional price by company size. If enabled, monthly prices are multiplied by the band's multiplier. */
   sizePricing: {

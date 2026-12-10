@@ -4,7 +4,7 @@
 
 Live prototype: **https://filipp-106.github.io/Policeye/**
 
-Policeye is an AI-based, outsourced risk manager for Swiss SMEs with 2–49 employees. This prototype shows the whole solution with one demo company, *Holzbau Brunner GmbH* (carpentry, Winterthur, 9 employees): **Connect → Quantify → Treat → Price → Monitor → Report**, with a licensed advisor signing off every recommendation.
+Policeye is an AI-based, outsourced risk manager for Swiss SMEs with 2–49 employees. This prototype shows the whole solution with one demo company, *Holzbau Brunner GmbH* (carpentry, Winterthur, 9 employees): **Connect → Quantify → Treat → Price → Monitor → Report**. The AI handles the standard case; a licensed advisor reviews where it matters (insurance placements, high uncovered losses, uncertain document values, and reports the client has reviewed).
 
 > Prototype · simulated data and AI. No backend, no login, no database. All company data, insurers and quotes are fictitious.
 
@@ -20,10 +20,10 @@ Student project, HSG FinTech Certificate.
 | 01 Connect | Upload ("Get to know") | Privacy-first entry: drop documents or use 3 sample documents, simulated AI reading, editable extracted fields with source snippets |
 | 01 Connect | Connect | bexio, payroll (Swissdec), Microsoft 365 / IT, insurance policies: simulated read-only connection and what was read |
 | 02 Quantify | Dashboard | Total and uncovered exposure in CHF, ranked risks, risk matrix, covered vs uncovered chart |
-| 03 Treat | Risk detail | Why the risk was flagged, the AI explanation, the full calculation, treatment options compared, advisor sign-off |
-| 04 Price | Insurance comparison | 3 quotes per line (Insurer A/B/C), fair-price benchmark band, coverage score, disclosed commission, advisor sign-off |
+| 03 Treat | Risk detail | Why the risk was flagged, the AI explanation, the full calculation, treatment options compared; advisor sign-off where a review is required |
+| 04 Price | Insurance comparison | 3 quotes per line (Insurer A/B/C), fair-price benchmark band, coverage score, disclosed commission, **Request placement** with advisor review |
 | 05 Monitor | Early warning | Alerts feed, watched indicators, **Simulate change** button for the live demo |
-| 06 Report | Risk report | One click creates a printable report, export to PDF via the browser. **Branded & signed:** the client's logo, colours and font, a "Prepared for" line, advisor review, company signature, report ID and QR code |
+| 06 Report | Risk report | One click creates a printable report, export to PDF via the browser. Two report types: **self-assessment** (signed by the company) or **advisor-reviewed**. "Advisor review required" with the reasons, the client's branding, report ID and QR code |
 | – | Verify (`#/verify/<report ID>`) | The page the QR code on a final report opens: "Report PE-2026-0142 is authentic", who reviewed and signed it, when, and the fingerprint |
 | – | Plans & pricing | Plans, current plan, upgrade path, what Policeye earns per client |
 
@@ -99,7 +99,10 @@ The repository is public. `.gitignore` excludes `design/` (pitch deck) and `agen
 | `commissionRate` | `0.08` | Commission shown on every quote and in the report |
 | `commissionOffsetsSubscription` | `false` | `true` = commission earned is credited against the subscription |
 | `freeTrialMonths` | `0` | Free months in year 1 |
-| `planFeatures` | "Branded & signed report" in Monitor + Advisor | Features only some plans include. `includedInPlans` lists the plan ids; the plans screen shows the feature under those plans. Other plans get the report in the Policeye design with an upgrade hint |
+| `planFeatures` | "Branded report" in Monitor and Monitor + Advisor; "Advisor-reviewed report" in Monitor + Advisor | Features only some plans include. `includedInPlans` lists the plan ids; the plans screen shows each feature under those plans |
+| `advisorReviewAddOnPrice` | `290` | CHF price of one advisor-reviewed report in plans that don't include it. `null` = not offered |
+| `advisorReviewIncludedForPlacements` | `true` | The advisor review of an insurance placement through Policeye is included for every client, financed by the disclosed commission |
+| `qaSampleRate` | `0.05` | Share of self-assessment reports picked at random for an internal review (quality assurance) |
 
 To match the deck slide "Commission, not subscription", set `subscriptionEnabled: false`.
 
@@ -118,36 +121,54 @@ Core rules:
 
 All values are illustrative placeholders, not actuarial data.
 
+**Review triggers** (section `review` in `riskModel.ts`). A report is marked **"Advisor review required"** when:
+
+- the client **requests an insurance placement** through Policeye (insurance intermediation is always reviewed);
+- a single risk's **uncovered severe-case loss** (severe case minus what existing insurance pays, after the underinsurance reduction) is above **`uncoveredLossReviewShareOfRevenue`** × annual revenue (default 9%), but never below **`uncoveredLossReviewMinimumCHF`** (default CHF 50'000);
+- a value read from the documents has a confidence below **`extractionConfidenceThreshold`** (default 0.8). Only for reports built from documents ("Get to know"); values the client typed in or corrected don't count.
+
+For Holzbau Brunner (revenue CHF 1.8m) the threshold is CHF 162'000: key person dependency (CHF 187'920) and business interruption (CHF 181'440) trigger, cyber (CHF 131'400) and payroll (CHF 114'400) don't. In "Get to know" mode, business interruption and the "Key exclusions" field (read with 72% confidence) trigger. The report screen shows each reason with the numbers and the margin, e.g. *"Uncovered severe-case loss CHF 181'440 exceeds 9% of annual revenue (CHF 162'000) by CHF 19'440."*
+
 ## Change the demo data
 
 The demo company is in `src/data/` as JSON: `company.json`, `bexio.json` (financials, inventory, payments), `payroll.json`, `it.json`, `policies.json` (4 policies), `quotes.json` (Insurer A/B/C), `alerts.json`, `extraction.json` (what the "AI" reads from the documents), `aiTexts.json` (explanations written as if by the AI, with live figures filled in), `simulatedChange.json` (what "Simulate change" does). The sample documents are in `public/samples/`. The report branding presets (Policeye default and Holzbau Brunner) are in `src/data/brandingPresets.ts`, the fictitious Brunner logo in `src/assets/`.
 
 ---
 
-## Branded & signed risk report
+## Branded report, report types and advisor review
 
-SMEs pass the risk report on to their board, bank, insurer, auditor or large customers. So the report can carry the client's own corporate design, and signatures that confirm a human reviewed it.
+SMEs pass the risk report on to their board, bank, insurer, auditor or large customers. So the report can carry the client's own corporate design and signatures. An advisor review on every report would not scale, so the review is **risk-based**: the AI handles the standard case, and a licensed advisor reviews (a) reports the client has reviewed, (b) every insurance placement through Policeye and (c) exceptions and random samples.
 
-**Branding (Report screen → Report branding).** Company name and address, logo (PNG, JPG or SVG), primary and secondary colour, font (DM Sans, Inter, Lato, Source Serif or Merriweather), optional footer text. A live preview of the cover updates while you type. **Holzbau Brunner preset** loads the demo company's fictitious design, and **Reset to Policeye default** goes back. The branding is saved in this browser only, in its own localStorage key.
+**Branding (Report screen → Report branding, plans with "Branded report").** Company name and address, logo (PNG, JPG or SVG), primary and secondary colour, font (DM Sans, Inter, Lato, Source Serif or Merriweather), optional footer text. A live preview of the cover updates while you type. **Holzbau Brunner preset** loads the demo company's fictitious design, and **Reset to Policeye default** goes back. The branding is saved in this browser only, in its own localStorage key. In Get to know, the report uses the Policeye design with a small upgrade hint.
 
 - The branding applies to the report only (cover, page header and footer, section titles, tiles and tables). The rest of the app keeps the Policeye design.
 - **Readability guard:** if a brand colour has less than 4.5:1 contrast on white (WCAG AA), it is used only for lines and fills. Text automatically gets a darkened version. The Brunner wood colour shows this.
 - A small, fixed **"Prepared with Policeye"** mark always stays in the footer.
 - **Prepared for** (Board of directors, Bank / lender, Insurer, Auditor, Customer / tender) only changes that line on the cover.
 
-**Review and signatures (section 7 of the report).** Status: **Draft → Reviewed by advisor → Signed by company → Final.**
+**Two report types** (chosen on the report screen; the cover and verify page show the type):
 
-1. **Advisor review:** the licensed advisor confirms a human reviewed the analysis and recommendations (name, FINMA-registered insurance intermediary, register number, date, signature). This also signs off every recommendation and insurance proposal that is still pending in the app, so the app and the report show the same status.
-2. **Management confirmation:** a company officer confirms the data is complete and accurate (name, role, date, signature).
-3. **Issue final report:** the report gets a report ID (PE-2026-0142), a version number, a SHA-256 fingerprint of its content and signatures (Web Crypto API) and a QR code that opens the verify page.
+| | Self-assessment report | Advisor-reviewed report |
+|---|---|---|
+| Signatures | Management confirmation (a company officer confirms the data is complete and accurate) | Advisor review (name, FINMA-registered insurance intermediary, register number) + management confirmation |
+| Status | Draft → Signed by company → Final | Draft → Reviewed by advisor → Signed by company → Final |
+| Watermark until final | "DRAFT" | "DRAFT – not yet reviewed" |
+| Scope statement and footer | "Generated by Policeye. Not reviewed by a Policeye advisor." | The advisor's review scope |
+| Available | Every plan | Monitor + Advisor; or one review for CHF 290; or included with an insurance placement |
 
-Signing opens a window where the signer types their name and either draws a signature or uses a typed one. Name, time and signature image are stored. Until the report is final, every page shows a light diagonal **"DRAFT – not yet reviewed"** watermark.
+**Advisor review required.** When a trigger fires (see *Review triggers* above), the report screen lists the reasons. If the plan doesn't include advisor-reviewed reports, it shows three equal options: (1) insure a flagged risk through Policeye, where the review is free, financed by the disclosed commission; (2) buy one advisor-reviewed report (`advisorReviewAddOnPrice`), with no insurance needed; (3) keep a self-assessment for internal use only, in which case the insurance proposal is marked *"Not reviewed by an advisor – for internal use only"*. The company signs once one option is chosen.
 
-**Back to draft.** Any change to the report content after signing sends it back to Draft, and a final report gets a new version: new data (e.g. **Simulate change**), another quote, a different recipient or plan, a regenerated report, or an advisor sign-off undone in the app. Branding changes only the look and keeps the signatures. The verify page then says that the old version is no longer valid.
+**Insurance placement.** Every quote has **Request placement** (it also selects the quote). The status is then "Placement pending advisor review"; in the demo, **Approve placement (simulated advisor)** approves it. The report says *"Advisor review included, financed by the commission disclosed above."*
+
+**Labels in the app.** "Recommended by Policeye AI · pending review by licensed advisor" appears only where a review is required or requested: placements, risks that triggered a review, and everything in an advisor-reviewed report. Everything else says "Generated by Policeye AI".
+
+**Internal quality assurance.** When a self-assessment becomes final, `qaSampleRate` (5%) of them are picked at random for an internal advisor review. The report screen shows this as a small internal demo note; it never appears in the PDF.
+
+**Signing and final report.** Signing opens a window where the signer types their name and either draws a signature or uses a typed one. Name, time and signature image are stored. **Issue final report** adds a report ID (PE-2026-0142), a version number, a SHA-256 fingerprint of the content and signatures (Web Crypto API) and a QR code that opens the verify page. The advisor review also signs off every recommendation still pending in the app.
+
+**Back to draft.** Any change to the report content after signing sends it back to Draft, and a final report gets a new version: new data (e.g. **Simulate change**), another quote, a placement request, a different report type, recipient or plan, a regenerated report, or an advisor sign-off undone in the app. Branding changes only the look and keeps the signatures. The verify page then says that the old version is no longer valid.
 
 **PDF.** Export PDF uses the browser's print dialog (A4 portrait, background graphics on). Page 1 is the cover; every other page has the logo and company name in the header and the footer text, "Prepared with Policeye" and report ID in the footer. Tables and signature blocks are never split across pages, and the app's navigation, buttons and panels never appear in the PDF. Tested in Chrome.
-
-**Plans.** The feature is included in Monitor + Advisor (see `planFeatures` above). In other plans, the report uses the Policeye design without signatures and shows an upgrade hint. **Demo mode → Unlock all features** (on by default) unlocks it in every plan for presentations.
 
 ---
 
@@ -158,7 +179,8 @@ Signing opens a window where the signer types their name and either draws a sign
 - **Uploads:** any uploaded file maps to the demo company's prepared results. Files never leave the browser; only file names are kept.
 - **Integrations:** connecting bexio, payroll, Microsoft 365 and policies is simulated with the seed data.
 - **Quotes:** insurers A–D are fictitious, premiums are simulated relative to the benchmark. Exception: carpentry firms are insured with Suva for accident insurance (UVG) by law, so the existing UVG policy names Suva.
-- **Advisor sign-off:** the button simulates the review by a fictitious licensed advisor (Sandra Keller).
+- **Advisor sign-off and placement approval:** the buttons simulate the review by a fictitious licensed advisor (Sandra Keller). Buying the CHF 290 review is simulated too (no payment).
+- **QA sample:** the random pick of self-assessments for internal review is simulated in the browser.
 - **Signatures and verification:** signatures are typed or drawn in the browser and stored in localStorage with the name and time. The report ID, fingerprint and verify page also read from localStorage, so the QR code only verifies in the browser that created the report (scanning it with a phone shows "not found on this device"). In production: a **qualified electronic signature (QES) through a Swiss provider** for advisor and company, and a verification service hosted by Policeye. The FINMA register number is a placeholder.
 
 ## Demo mode
@@ -167,14 +189,14 @@ Bottom right on every screen: **Demo mode**.
 
 - **Simulate change:** 3 new hires + inventory +40% (same as the button on the Monitor screen)
 - **Jump to fully connected state:** fallback during the live demo, loads everything connected
-- **Unlock all features:** on by default. Makes the branded & signed report available in every plan. Switch it off to show the upgrade hint on the Monitor plan
+- **Plan:** switch between Get to know, Monitor and Monitor + Advisor to show how the report behaves in each plan (branding, advisor review, the three options)
 - **Reset all data:** clears the demo, including the report branding, and goes back to the start page
 
 ---
 
-## Demo script (about 5 minutes)
+## Demo script (about 6 minutes)
 
-*"From company data to risk report." Numbers are those of the default configuration.*
+*"From company data to risk report." Numbers are those of the default configuration. To stay within 5 minutes, skip the stock deep dive (1:55–2:35) and the branding step (4:00).*
 
 **Before you start:** open https://filipp-106.github.io/Policeye/ in Chrome, click **Demo mode → Reset all data**, set browser zoom to 100%, and go full screen (Cmd+Ctrl+F on Mac, F11 on Windows). Best at 1440×900.
 
@@ -193,20 +215,22 @@ Bottom right on every screen: **Demo mode**.
 | 2:00 | Risk detail | "Stock worth CHF 60'000, insured for CHF 30'000. A fire destroys half: the insurer pays only 50%, so CHF 15'000 comes out of their pocket. The chart says it all: the business changes, the cover doesn't." |
 | 2:20 | Scroll to **Treatment options** | "We compare every option in CHF. Recommended: raise the sum insured, for CHF 130 more per year." |
 | 2:35 | **Compare insurers** | "Three insurers, same cover, checked against a fair-price band for carpentry firms this size. Insurer C is above the band. We recommend Insurer B. Full transparency: we earn CHF 158 on it, and we show that on every quote." |
-| 2:55 | **Sign off as advisor** | "No recommendation is final until a licensed advisor signs it off." |
+| 2:55 | Point at the panel below the quotes: **Generated by Policeye AI** | "A CHF 130 adjustment doesn't need a human. Our advisors review only where it matters, and I'll show you where in a minute." |
 | 3:05 | **Next: early warning** → **Simulate change** | "Policeye keeps watching. Three new hires, and inventory up 40%. Three alerts: six employees without sickness cover, stock only about 36% insured." |
 | 3:30 | **See updated dashboard** | "Uncovered exposure up CHF 24'000, and the stock risk moved from medium to high. The owner knows before the claim, not after." |
 | 3:45 | **06 Report** → **Generate risk report** | "One click: summary, risks in CHF, measures, insurance proposal with disclosed commission, assumptions. Ready for the fiduciary, the bank or the board." |
-| 4:00 | **Report branding** → **Holzbau Brunner preset** → **Done** | "But the owner wants to send this to the bank. So it should look like *their* document: their logo, colours and font. Policeye keeps the light wood colour for accents only, so the text stays readable." Set **Prepared for** to *Bank / lender*. |
-| 4:15 | Point at the watermark, then **Advisor review** → tick the box → **Sign** | "Until humans have reviewed it, every page says DRAFT. First our licensed advisor confirms she reviewed the analysis. That also signs off every recommendation in the app." |
-| 4:30 | **Company signature** → **Draw** a signature → tick the box → **Sign** | "Then the managing director confirms the data is complete and accurate." |
-| 4:40 | **Issue final report**, scroll to section 7 | "Final: report ID, version, a fingerprint of the content and a QR code. If any figure changes later, the report goes back to draft with a new version." Optional: **Export PDF**. |
-| 4:50 | **Open verify page** | "The bank scans the QR code: report PE-2026-0142 is authentic, who reviewed and signed it, and when." |
-| 5:00 | Close | "From company data to a signed risk report in five minutes. See the gap before it costs." |
+| 4:00 | **Report branding** → **Holzbau Brunner preset** → **Done** | "If the owner passes this on, it should look like *their* document: their logo, colours and font. The light wood colour is used for accents only, so the text stays readable." |
+| 4:10 | Point at **Advisor review required** | "The AI handles the standard case. A human looks only where it matters: two risks would each cost more than 9% of annual revenue if they hit uninsured. Business interruption is CHF 19'440 above that line, key person dependency CHF 25'920." |
+| 4:25 | **Keep for internal use** → **Company signature** → tick the box → **Sign** → **Issue final report** | "For internal use, a self-assessment is enough: the managing director confirms the data. The report says so plainly: generated by Policeye, not reviewed by an advisor, and the insurance proposal is for internal use only." |
+| 4:45 | Story 1: click **Key person dependency →** in the box → **Sign off as advisor** | "Our advisor reviews the key person risk and confirms the recommendation: a deputy for the key accounts and documented customer relationships. CHF 1'200 a year. No insurance sold, no commission: the review doesn't depend on selling insurance. In Monitor it's CHF 290 per report, in Monitor + Advisor it's included." |
+| 5:05 | Story 2: **04 Price** → **Business interruption** → **Request placement** on Insurer C (Recommended) → **Approve placement (simulated advisor)** | "Business interruption is different: they want the cover. Placing insurance is intermediation, so a licensed advisor always reviews it. That review is included, financed by the commission we disclose on every quote." |
+| 5:25 | **06 Report** (back to draft, version 2) → **Switch to advisor-reviewed** → set **Prepared for** to *Bank / lender* → **Advisor review** → **Company signature** → **Issue final report** | "The data changed, so the report went back to draft as version 2. Now it's advisor-reviewed: the advisor signs, then the managing director. Final: report ID, version, fingerprint and QR code." Optional: **Export PDF**. |
+| 5:50 | **Open verify page** | "The bank scans the QR code: report PE-2026-0142, advisor-reviewed, who reviewed and signed it, and when." |
+| 6:00 | Close | "From company data to a reviewed risk report. The AI does the routine, a human where it matters. See the gap before it costs." |
 
 **If something goes wrong:** Demo mode → **Jump to fully connected state**, then continue at 1:35.
 
-**Branding and signatures:** if the **Report branding** button or the signature steps are missing, open **Demo mode** and switch on **Unlock all features**. Open the verify page with the button (or the link under the QR code) on the presenting laptop: verification is simulated in this browser.
+**Plans in the demo:** the script uses the Monitor plan (set automatically when systems are connected). To show the other plans, use **Demo mode → Plan**: in Get to know there is no branding, in Monitor + Advisor the advisor-reviewed report is included. Open the verify page with the button (or the link under the QR code) on the presenting laptop: verification is simulated in this browser.
 
 **Likely questions:**
 
@@ -224,10 +248,10 @@ public/samples/          3 sample documents of the demo company (fictitious)
 src/config/              businessModel.ts, riskModel.ts  <- the two files to edit
 src/data/                Seed data (JSON) and typed access
 src/services/ai.ts       Simulated AI behind one interface
-src/logic/               Risk engine, benchmark, earnings, alerts, Swiss formatting
+src/logic/               Risk engine, benchmark, earnings, alerts, review triggers, Swiss formatting
 src/state/               Demo state (React context + localStorage)
 src/components/          Design system and shared components
-src/components/report/   Branded & signed report: cover, branding panel, signatures, status bar
+src/components/report/   Report: cover, branding panel, report type and review options, signatures, status bar
 src/assets/              Fictitious Holzbau Brunner logo (branding preset)
 src/pages/               One file per screen (Verify.tsx = QR code verification page)
 .github/workflows/       GitHub Pages deployment

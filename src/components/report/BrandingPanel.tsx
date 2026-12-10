@@ -86,7 +86,6 @@ export function BrandingPanel({ look, cover, onClose }: { look: ReportLook; cove
               </h2>
               <div className="text-[12px] text-muted">
                 Your corporate design on the risk report only. The app keeps the Policeye design.
-                {look.access.viaDemo && ` Unlocked in demo mode · included in ${look.access.includedIn}.`}
               </div>
             </div>
           </div>

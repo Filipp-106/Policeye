@@ -1,6 +1,7 @@
-import { FastForward, RotateCcw, SlidersHorizontal, Unlock, Zap } from 'lucide-react'
+import { FastForward, Layers, RotateCcw, SlidersHorizontal, Zap } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { businessModel } from '../config/businessModel'
 import { preparedExtraction, sampleFiles } from '../services/ai'
 import { useDemo } from '../state/DemoState'
 import { cx } from './ui'
@@ -9,11 +10,11 @@ import { cx } from './ui'
  * Small demo-mode control in the footer: easy to reach, not prominent.
  * - Simulate change: 3 new hires + inventory +40% (same as the button on the Monitor screen)
  * - Jump to fully connected state: fallback if something goes wrong during the live demo
- * - Unlock all features: every plan feature (e.g. branded & signed report) works regardless of the plan
+ * - Plan: switch the client's plan to show how the report behaves in each plan (branding, advisor review)
  * - Reset all data: back to the start page with a clean state (including report branding)
  */
 export function DemoMenu() {
-  const { state, simulateChange, jumpToConnected, reset, setFeaturesUnlocked } = useDemo()
+  const { state, simulateChange, jumpToConnected, reset, setPlan } = useDemo()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
@@ -82,26 +83,31 @@ export function DemoMenu() {
               navigate('/dashboard')
             }}
           />
-          <button
-            role="menuitemcheckbox"
-            aria-checked={state.featuresUnlocked}
-            onClick={() => setFeaturesUnlocked(!state.featuresUnlocked)}
-            className="flex w-full items-start gap-3 rounded-[2px] px-3 py-2 text-left transition-colors hover:bg-canvas"
-          >
+          <div className="flex items-start gap-3 px-3 py-2">
             <span className="mt-0.5 text-accent">
-              <Unlock className="h-4 w-4" />
+              <Layers className="h-4 w-4" />
             </span>
-            <span className="flex-1">
-              <span className="block text-[13px] font-semibold text-navy">Unlock all features</span>
-              <span className="block text-[12px] text-muted">Branded & signed report in every plan</span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13px] font-semibold text-navy">Plan</span>
+              <span className="block text-[12px] text-muted">The report follows the plan (branding, advisor review)</span>
+              <span className="mt-1.5 flex flex-wrap gap-1" role="radiogroup" aria-label="Plan">
+                {businessModel.plans.map((p) => (
+                  <button
+                    key={p.id}
+                    role="radio"
+                    aria-checked={state.currentPlan === p.id}
+                    onClick={() => setPlan(p.id)}
+                    className={cx(
+                      'rounded-[2px] border px-2 py-1 text-[11px] font-semibold whitespace-nowrap transition-colors',
+                      state.currentPlan === p.id ? 'border-navy bg-navy text-white' : 'border-line text-body hover:border-accent hover:text-accent',
+                    )}
+                  >
+                    {p.name}
+                  </button>
+                ))}
+              </span>
             </span>
-            <span
-              aria-hidden
-              className={cx('mt-1 flex h-4 w-7 shrink-0 items-center rounded-full p-0.5 transition-colors', state.featuresUnlocked ? 'bg-accent' : 'bg-line')}
-            >
-              <span className={cx('h-3 w-3 rounded-full bg-white transition-transform', state.featuresUnlocked && 'translate-x-3')} />
-            </span>
-          </button>
+          </div>
           <MenuItem
             icon={<RotateCcw className="h-4 w-4" />}
             title={confirmReset ? 'Click again to reset' : 'Reset all data'}

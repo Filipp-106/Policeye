@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 import { ButtonLink, Card, EyeLogo, Wordmark, cx } from '../components/ui'
 import { recipientLabel } from '../data/brandingPresets'
 import { formatDateTime } from '../logic/format'
-import { fingerprintPayload, sha256Hex, shortFingerprint } from '../logic/reportWorkflow'
+import { REPORT_TYPES, SELF_ASSESSMENT_NOTE, fingerprintPayload, sha256Hex, shortFingerprint } from '../logic/reportWorkflow'
 import { useDemo } from '../state/DemoState'
 
 /**
@@ -43,14 +43,16 @@ export function Verify() {
       </header>
 
       <main className="mx-auto max-w-[860px] px-6 py-10">
-        {isFinal && r.advisor && r.management ? (
+        {isFinal && r.management && (r.type === 'self' || r.advisor) ? (
           <Card className="animate-fade-in overflow-hidden">
             <div className="flex items-start gap-4 bg-low-bg px-6 py-5">
               <ShieldCheck className="mt-0.5 h-8 w-8 shrink-0 text-low" />
               <div>
                 <h1 className="text-[24px] leading-tight font-bold text-navy">Report {r.reportId} is authentic</h1>
                 <p className="mt-1 text-[14px] text-body">
-                  Version {r.version} of the risk report for {branding.companyName} was reviewed by a licensed advisor, signed by the company and has not changed since.
+                  {r.type === 'self'
+                    ? `Version ${r.version} of the self-assessment report for ${branding.companyName} was signed by the company and has not changed since. It was not reviewed by a Policeye advisor.`
+                    : `Version ${r.version} of the risk report for ${branding.companyName} was reviewed by a licensed advisor, signed by the company and has not changed since.`}
                 </p>
               </div>
             </div>
@@ -58,13 +60,20 @@ export function Verify() {
               <Row label="Report">
                 {r.reportId} · version {r.version} · final since {r.finalizedAt ? formatDateTime(r.finalizedAt) : '–'}
               </Row>
+              <Row label="Report type">{REPORT_TYPES[r.type]}</Row>
               <Row label="Company">{branding.companyName}</Row>
               <Row label="Prepared for">{recipientLabel(r.recipient)}</Row>
               <Row label="Reviewed by">
-                <b className="text-navy">{r.advisor.name}</b>, {r.advisor.role}
-                <div className="text-[13px] text-muted">
-                  {r.advisor.registerNumber} · {formatDateTime(r.advisor.at)}
-                </div>
+                {r.advisor ? (
+                  <>
+                    <b className="text-navy">{r.advisor.name}</b>, {r.advisor.role}
+                    <div className="text-[13px] text-muted">
+                      {r.advisor.registerNumber} · {formatDateTime(r.advisor.at)}
+                    </div>
+                  </>
+                ) : (
+                  <span>{SELF_ASSESSMENT_NOTE}</span>
+                )}
               </Row>
               <Row label="Signed by">
                 <b className="text-navy">{r.management.name}</b>, {r.management.role}, {branding.companyName}

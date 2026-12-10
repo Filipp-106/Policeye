@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Eye } from 'lucide-react'
+import { ArrowRight, Check, Eye, Plus, ShieldCheck } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { FigureValue } from '../components/FigureValue'
 import { Badge, Button, Card, PageHeader, SectionLabel, cx } from '../components/ui'
@@ -74,8 +74,10 @@ export function Plans() {
               <div className="mt-4 text-[12px] font-semibold text-accent">Best for: {p.targetCompanySize}</div>
               <ul className="mt-4 flex-1 space-y-2 border-t border-line pt-4 text-[14px] text-navy">
                 {planFeatureList(p).map((f) => (
-                  <li key={f} className="flex gap-2">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent" /> {f}
+                  <li key={f.label} className={cx('flex gap-2', f.addOn && 'text-body')}>
+                    {f.addOn ? <Plus className="mt-0.5 h-4 w-4 shrink-0 text-muted" /> : <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent" />}
+                    {f.label}
+                    {f.addOn && <span className="sr-only">(add-on)</span>}
                   </li>
                 ))}
               </ul>
@@ -95,6 +97,14 @@ export function Plans() {
           )
         })}
       </div>
+
+      {bm.advisorReviewIncludedForPlacements && (
+        <p className="mt-4 flex items-start gap-2 text-[13px] text-body">
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+          In every plan: insurance placed through Policeye is always reviewed by a licensed advisor. This review is included, financed by the disclosed
+          commission.
+        </p>
+      )}
 
       <section className="mt-10 grid gap-6 xl:grid-cols-[1.3fr_1fr]">
         <Card className="p-6">

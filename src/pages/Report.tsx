@@ -2,8 +2,9 @@ import { BadgeCheck, Clock, FileText, Loader2, Palette, Printer, RefreshCw, Spar
 import { useState, type ReactNode } from 'react'
 import { NoDataYet } from '../components/NoDataYet'
 import { BrandingPanel, type CoverInfo } from '../components/report/BrandingPanel'
-import { BrandLogo, DraftWatermark, ReportFooterLine, reportIdLabel, themeStyle, useReportFont, useReportLook, type ReportLook } from '../components/report/look'
+import { BrandLogo, DraftWatermark, ReportFooterLine, themeStyle, useReportFont, useReportLook, type ReportLook } from '../components/report/look'
 import { ReportCover } from '../components/report/ReportCover'
+import { ReviewOptions } from '../components/report/ReviewOptions'
 import { ReviewSection } from '../components/report/ReviewSection'
 import { SignatureModal, type SignerKind } from '../components/report/SignatureModal'
 import { WorkflowBar } from '../components/report/WorkflowBar'
@@ -14,10 +15,12 @@ import { advisor, company } from '../data'
 import { commissionRateLabel, earningsFor, proposal } from '../logic/earnings'
 import { chf, formatDate, formatDateTime, pct } from '../logic/format'
 import { fingerprintPayload, makeReportId, reportContentKey, sha256Hex } from '../logic/reportWorkflow'
+import { placementFor } from '../logic/review'
 import type { Assessment, TreatmentType } from '../logic/types'
 import { ai } from '../services/ai'
 import { useDemo } from '../state/DemoState'
 import { useAssessment } from '../state/useAssessment'
+import { useReview } from '../state/useReview'
 import type { Signature } from '../types'
 import { quoteSignOffKey } from './Price'
 
@@ -38,6 +41,7 @@ export function Report() {
   const { state, generateReport, reviewReport, signReport, finalizeReport } = useDemo()
   const a = useAssessment()
   const look = useReportLook()
+  const review = useReview()
   useReportFont(look.font)
   const [generating, setGenerating] = useState(false)
   const [brandingOpen, setBrandingOpen] = useState(false)
@@ -58,10 +62,12 @@ export function Report() {
     : null
   const keys = recommendationKeys(a)
   const recommendations = { total: keys.length, signed: keys.filter((k) => state.signOffs[k]).length }
+  // Advisor review required: a self-assessment can be signed once the client chose to keep it for internal use
+  const signBlocked = review.triggers.length > 0 && state.report.type === 'self' && !state.report.internalUseOnly
 
   const onSign = (signature: Signature) => {
     if (signer === 'advisor') reviewReport(signature, reportContentKey(a, state), keys, advisor.title)
-    else signReport(signature)
+    else signReport(signature, reportContentKey(a, state))
     setSigner(null)
   }
 
@@ -77,7 +83,9 @@ export function Report() {
     } catch {
       setFinalizeError('The fingerprint needs a secure connection (https or localhost). The report was issued without one.')
     }
-    finalizeReport(reportId, finalizedAt, fingerprint)
+    // Internal quality assurance: a random share of self-assessments is reviewed by an advisor afterwards
+    const qaSampled = state.report.type === 'self' ? Math.random() < businessModel.qaSampleRate : null
+    finalizeReport(reportId, finalizedAt, fingerprint, qaSampled)
     setFinalizing(false)
   }
 
@@ -141,8 +149,10 @@ export function Report() {
       ) : (
         cover && (
           <>
+            <ReviewOptions a={a} />
             <WorkflowBar
               look={look}
+              signBlocked={signBlocked}
               onAdvisor={() => setSigner('advisor')}
               onManagement={() => setSigner('management')}
               onFinalize={finalize}
@@ -154,20 +164,19 @@ export function Report() {
               look={look}
               cover={cover}
               review={
-                look.access.enabled ? (
-                  <ReviewSection
-                    look={look}
-                    report={state.report}
-                    generatedAt={cover.generatedAt}
-                    basis={cover.basis}
-                    companyName={look.branding.companyName}
-                    recommendations={recommendations}
-                    onAdvisor={() => setSigner('advisor')}
-                    onManagement={() => setSigner('management')}
-                    onFinalize={finalize}
-                    finalizing={finalizing}
-                  />
-                ) : null
+                <ReviewSection
+                  look={look}
+                  report={state.report}
+                  generatedAt={cover.generatedAt}
+                  basis={cover.basis}
+                  companyName={look.branding.companyName}
+                  recommendations={recommendations}
+                  onAdvisor={() => setSigner('advisor')}
+                  onManagement={() => setSigner('management')}
+                  onFinalize={finalize}
+                  finalizing={finalizing}
+                  signBlocked={signBlocked}
+                />
               }
             />
           </>
@@ -182,17 +191,20 @@ export function Report() {
 
 function ReportDocument({ a, look, cover, review }: { a: Assessment; look: ReportLook; cover: CoverInfo; review: ReactNode }) {
   const { state } = useDemo()
-  const { branding, theme, font, access } = look
+  const { required } = useReview()
+  const { branding, theme, font } = look
+  const report = state.report
   const generatedAt = cover.generatedAt
   const t = a.totals
   const props = proposal(a)
   const e = earningsFor(state.currentPlan === 'none' ? 'monitor' : state.currentPlan, a.headcount, props)
   const docCount = state.uploadedFiles.length || 3
   const summary = ai.summarize(a, docCount)
-  const idLabel = reportIdLabel(state.report, access.enabled, generatedAt)
-  const watermark = access.enabled && state.report.status !== 'final'
+  const watermark = report.status !== 'final'
   const measures = a.risks.map((r) => ({ risk: r, option: r.options.find((o) => o.id === r.recommendedOptionId)! }))
   const signed = measures.filter((m) => state.signOffs[m.risk.id]).length
+  const placedLines = props.filter((p) => placementFor(state, p.line, p.quote.id))
+  const internalUseOnly = report.type === 'self' && report.internalUseOnly
   const g = riskModel.general
 
   return (
@@ -202,7 +214,7 @@ function ReportDocument({ a, look, cover, review }: { a: Assessment; look: Repor
       className="report relative mx-auto max-w-[880px] min-w-[600px] border border-line bg-white px-6 py-8 text-[13px] text-body sm:px-12 sm:py-10 print:max-w-none print:min-w-0 print:border-0 print:p-0"
       style={themeStyle(theme, font)}
     >
-      {watermark && <DraftWatermark />}
+      {watermark && <DraftWatermark type={report.type} />}
       <ReportCover look={look} {...cover} />
       <div className="-mx-6 my-10 border-t border-dashed border-line sm:-mx-12 print:hidden" aria-hidden />
 
@@ -225,7 +237,7 @@ function ReportDocument({ a, look, cover, review }: { a: Assessment; look: Repor
         <tfoot className="hidden print:table-footer-group">
           <tr>
             <td className="p-0">
-              <ReportFooterLine branding={branding} idLabel={idLabel} className="mt-6" />
+              <ReportFooterLine branding={branding} report={report} className="mt-6" />
             </td>
           </tr>
         </tfoot>
@@ -241,7 +253,11 @@ function ReportDocument({ a, look, cover, review }: { a: Assessment; look: Repor
           <Kpi label="Uncovered after measures" value={chf(t.afterMeasures.uncoveredExposure)} />
         </div>
         <p className="mt-3 text-[12px] text-muted">
-          Recommendations signed off: {signed} of {measures.length}.{' '}
+          {report.type === 'advisor'
+            ? `Recommendations signed off: ${signed} of ${measures.length}.`
+            : signed
+              ? `Generated by Policeye AI. ${signed} of ${measures.length} recommendations signed off by an advisor.`
+              : 'Generated by Policeye AI. Not reviewed by a Policeye advisor.'}{' '}
           {a.mode === 'getToKnow' && 'First check from documents only: some figures are estimates and 3 checks need connected systems.'}
         </p>
       </ReportSection>
@@ -289,9 +305,13 @@ function ReportDocument({ a, look, cover, review }: { a: Assessment; look: Repor
                 <span key="s" className="inline-flex items-center gap-1 text-[12px] font-semibold text-low">
                   <BadgeCheck className="h-3.5 w-3.5" /> Signed off {formatDate(s.at)}
                 </span>
-              ) : (
+              ) : required(risk.id) ? (
                 <span key="s" className="inline-flex items-center gap-1 text-[12px] text-muted">
                   <Clock className="h-3.5 w-3.5" /> Pending review
+                </span>
+              ) : (
+                <span key="s" className="inline-flex items-center gap-1 text-[12px] text-muted">
+                  <Sparkles className="h-3.5 w-3.5" /> Generated by Policeye AI
                 </span>
               ),
             ]
@@ -301,17 +321,33 @@ function ReportDocument({ a, look, cover, review }: { a: Assessment; look: Repor
       </ReportSection>
 
       <ReportSection title="4. Insurance proposal">
+        {internalUseOnly && (
+          <p className="report-keep mb-3 border-l-[3px] border-medium bg-medium-bg px-3 py-2 text-[12px] font-bold text-medium">
+            Not reviewed by an advisor – for internal use only
+          </p>
+        )}
         <Table
           head={['Cover', 'Insurer', 'Sum insured', 'Deductible', 'Premium / year', 'Fair band', 'Commission (disclosed)']}
           right={[2, 3, 4, 6]}
           rows={props.map((p) => {
             const line = a.lines[p.line]
             const q = p.quote
-            const s = state.signOffs[quoteSignOffKey(p.line, q.id)]
+            const key = quoteSignOffKey(p.line, q.id)
+            const s = state.signOffs[key]
+            const placement = placementFor(state, p.line, q.id)
+            const status = placement
+              ? placement.approvedBy
+                ? `Placement through Policeye · approved by ${placement.approvedBy}`
+                : 'Placement pending advisor review'
+              : s
+                ? `Signed off by ${s.advisorName}`
+                : required(key)
+                  ? 'Pending advisor review'
+                  : 'Generated by Policeye AI'
             return [
               <span key="c" className="font-semibold text-(--r-ink)">
                 {p.label}
-                <span className="block text-[11px] font-normal text-muted">{s ? `Signed off by ${s.advisorName}` : 'Pending advisor review'}</span>
+                <span className="block text-[11px] font-normal text-muted">{status}</span>
               </span>,
               q.insurer,
               chf(q.sumInsured),
@@ -333,6 +369,14 @@ function ReportDocument({ a, look, cover, review }: { a: Assessment; look: Repor
             : 'No commission: Policeye is paid by subscription only.'}{' '}
           Insurers and quotes in this prototype are fictitious.
         </p>
+        {placedLines.length > 0 && (
+          <p className="mt-1 text-[12px] font-semibold text-(--r-ink)">
+            Placement through Policeye ({placedLines.map((p) => p.label).join(', ')}):{' '}
+            {businessModel.advisorReviewIncludedForPlacements
+              ? 'Advisor review included, financed by the commission disclosed above.'
+              : 'reviewed by a licensed advisor.'}
+          </p>
+        )}
       </ReportSection>
 
       <ReportSection title="5. What Policeye earns from this client (year 1)">
@@ -377,7 +421,7 @@ function ReportDocument({ a, look, cover, review }: { a: Assessment; look: Repor
         </tbody>
       </table>
 
-      <ReportFooterLine branding={branding} idLabel={idLabel} className="mt-8 print:hidden" />
+      <ReportFooterLine branding={branding} report={report} className="mt-8 print:hidden" />
     </article>
     </div>
   )

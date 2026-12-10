@@ -1,10 +1,10 @@
 import { QRCodeSVG } from 'qrcode.react'
 import { recipientLabel } from '../../data/brandingPresets'
 import { formatDate, formatDateTime } from '../../logic/format'
-import { verifyUrl } from '../../logic/reportWorkflow'
+import { REPORT_TYPES, statusLabel, verifyUrl } from '../../logic/reportWorkflow'
 import type { ReportWorkflow } from '../../types'
 import { cx } from '../ui'
-import { BrandLogo, ReportFooterLine, StatusPill, reportIdLabel, themeStyle, type ReportLook } from './look'
+import { BrandLogo, ReportFooterLine, StatusPill, themeStyle, type ReportLook } from './look'
 
 /**
  * Page 1 of the risk report, in the client's corporate design.
@@ -25,15 +25,18 @@ export function ReportCover({
   basis: string
   className?: string
 }) {
-  const { branding, theme, font, access } = look
-  const signing = access.enabled
-  const final = signing && report.status === 'final' && report.reportId
+  const { branding, theme, font } = look
+  const final = report.status === 'final' && report.reportId
+  const status = final
+    ? `Final · ${report.reportId} · version ${report.version}`
+    : `${statusLabel(report.status)} · version ${report.version}${report.type === 'advisor' && report.status === 'draft' ? ' · not yet reviewed' : ''}`
   const rows: Array<[string, string]> = [
     ['Prepared for', recipientLabel(report.recipient)],
+    ['Report type', REPORT_TYPES[report.type]],
     ['Report date', formatDate(generatedAt)],
     ['Data basis', basis],
+    ['Status', status],
   ]
-  if (signing) rows.push(['Status', final ? `Final · ${report.reportId} · version ${report.version}` : `Draft · version ${report.version} · not yet reviewed`])
 
   return (
     <section
@@ -42,7 +45,7 @@ export function ReportCover({
     >
       <div className="flex items-start justify-between gap-6">
         <BrandLogo branding={branding} size="cover" />
-        {signing && <StatusPill report={report} />}
+        <StatusPill report={report} />
       </div>
 
       <div className="mt-[22%]">
@@ -51,7 +54,9 @@ export function ReportCover({
         <div className="mt-2 text-[14px] text-body">{companyLine}</div>
         <div className="mt-6 h-[5px] w-20 bg-(--r-secondary)" />
         <p className="mt-6 max-w-[460px] text-[16px] leading-relaxed text-body">
-          Risks in CHF, recommended measures and insurance proposal, with the review by a licensed advisor.
+          {report.type === 'advisor'
+            ? 'Risks in CHF, recommended measures and insurance proposal, with the review by a licensed advisor.'
+            : 'Risks in CHF, recommended measures and insurance proposal. Self-assessment, confirmed by the company.'}
         </p>
       </div>
 
@@ -82,7 +87,7 @@ export function ReportCover({
           </div>
         )}
       </div>
-      <ReportFooterLine branding={branding} idLabel={reportIdLabel(report, signing, generatedAt)} />
+      <ReportFooterLine branding={branding} report={report} />
     </section>
   )
 }

@@ -244,6 +244,35 @@ export const riskModel = {
     /** Recommended quote: the cheapest one not above the band with at least this coverage score. */
     minCoverageScore: 80,
   },
+
+  /**
+   * RISK-BASED ADVISOR REVIEW.
+   * The AI handles the standard case; a licensed advisor reviews only where it matters.
+   * A report is marked "Advisor review required" when
+   *   - the client requests an insurance placement through Policeye (insurance intermediation: always reviewed),
+   *   - a single risk's UNCOVERED severe-case loss is above the threshold below, or
+   *   - a value read from the client's documents has low confidence (reports built from documents only).
+   */
+  review: {
+    /**
+     * Review threshold as a share of annual revenue.
+     * Uncovered severe-case loss = severe-case loss minus what existing insurance pays
+     * (after the proportional reduction for underinsurance).
+     * 0.09 = 9 %: CHF 162'000 for the demo company (revenue CHF 1.8m), so key person dependency
+     * (CHF 187'920) and business interruption (CHF 181'440) trigger, cyber and payroll don't.
+     */
+    uncoveredLossReviewShareOfRevenue: 0.09,
+    /**
+     * The threshold is never lower than this amount (CHF), so very small firms are not flagged for small losses.
+     * Threshold = max(share of revenue x annual revenue, this minimum).
+     */
+    uncoveredLossReviewMinimumCHF: 50_000,
+    /**
+     * A value the AI read from the documents with less confidence than this (0 to 1) needs an advisor review.
+     * Values the client typed in or confirmed are not counted.
+     */
+    extractionConfidenceThreshold: 0.8,
+  },
 }
 
 export type RiskModel = typeof riskModel

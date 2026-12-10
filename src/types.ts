@@ -64,8 +64,19 @@ export interface Branding {
   footerText: string
 }
 
-/** Draft → Reviewed by advisor → Signed by company → Final */
+/** Draft → (Reviewed by advisor →) Signed by company → Final */
 export type ReportStatus = 'draft' | 'reviewed' | 'signed' | 'final'
+
+/** Self-assessment (company signature only) or advisor-reviewed (advisor review + company signature). */
+export type ReportType = 'self' | 'advisor'
+
+/** An insurance placement requested through Policeye. Approved = the advisor signed off this quote. */
+export interface Placement {
+  quoteId: string
+  insurer: string
+  /** ISO timestamp */
+  requestedAt: string
+}
 
 /** A simulated signature: typed name, timestamp and the signature image. */
 export interface Signature {
@@ -81,6 +92,13 @@ export interface Signature {
 }
 
 export interface ReportWorkflow {
+  type: ReportType
+  /** Advisor review required, but the client keeps a self-assessment for internal use only. */
+  internalUseOnly: boolean
+  /** One advisor-reviewed report bought as add-on (simulated purchase), ISO timestamp. */
+  reviewAddOnAt: string | null
+  /** Final self-assessment picked at random for the internal QA sample; null = not drawn (yet). */
+  qaSampled: boolean | null
   status: ReportStatus
   /** Starts at 1; goes up when a final report is sent back to Draft. */
   version: number
@@ -117,8 +135,8 @@ export interface DemoState {
   reportGeneratedAt: string | null
   lastRiskId: string | null
   seenAlertIds: string[]
-  /** Demo mode: all plan features unlocked (switch in the Demo mode menu). */
-  featuresUnlocked: boolean
+  /** Insurance placements requested through Policeye, per line. */
+  placements: Partial<Record<LineId, Placement>>
   /** Review and signature workflow of the risk report. */
   report: ReportWorkflow
 }
