@@ -92,7 +92,7 @@ The repository is public. `.gitignore` excludes `design/` (pitch deck) and `agen
 
 | Parameter | Default | Effect |
 |---|---|---|
-| `plans` | Get to know (free, 3 free document uploads), Monitor (CHF 49), Monitor + Advisor (CHF 99) | Plan cards: name, monthly price, features, target size, `freeDocumentUploads` (shown small under the price) |
+| `plans` | Get to know (free, 3 free risk checks), Monitor (CHF 49), Monitor + Advisor (CHF 99) | Plan cards: name, monthly price, features, target size, `freeRiskChecks` (how often the free check can be used, any number of documents each time; shown small under the price, not enforced) |
 | `sizePricing.enabled` / `bands` | off · 2–9: ×1, 10–49: ×1.5 | Monthly price by company size |
 | `subscriptionEnabled` | `true` | `false` = commission-only model (plans become free) |
 | `commissionEnabled` | `true` | `false` = subscription-only model (no commission shown) |

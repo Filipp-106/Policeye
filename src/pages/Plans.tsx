@@ -59,7 +59,9 @@ export function Plans() {
               </div>
               <div className="mt-1.5 min-h-[20px] text-[12px] text-muted">
                 {p.oneOff
-                  ? ['One-off check', p.freeDocumentUploads && `includes ${p.freeDocumentUploads} free document uploads`].filter(Boolean).join(' · ')
+                  ? p.freeRiskChecks
+                    ? `${p.freeRiskChecks} free risk checks · any number of documents per check`
+                    : 'One-off check'
                   : !bm.subscriptionEnabled
                     ? 'Funded by the disclosed commission'
                     : [
